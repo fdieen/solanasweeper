@@ -1,0 +1,44 @@
+# SolanaSweeper
+
+> SolanaSweeper (solanasweeper.com) is a non-custodial Solana web app that closes empty SPL Token and Token-2022 accounts and returns the locked rent deposit to the owner's wallet. Accounts opened before September 2026 hold about 0.00204 SOL each; newer accounts hold less because of the SIMD-0437 rent reduction. Any address can be checked without connecting a wallet.
+
+Key facts:
+- Fee: 10% of the SOL reclaimed, deducted from the returned amount, paid as a plain SystemProgram transfer inside the same transaction the user signs. Nothing is charged if nothing is reclaimed.
+- No smart contract of its own: it only builds instructions for Solana's SPL Token and Token-2022 programs (plus Jupiter swaps in Pro Mode).
+- Fun Mode: closes empty accounts and returns the rent.
+- Pro Mode: swaps leftover dust into SOL via Jupiter, then closes the accounts.
+- Handles Token-2022 withheld transfer fees (harvest before close, avoids custom program error 0x23).
+- Frozen accounts and compressed NFTs are not reclaimed; compressed NFTs hold no per-item rent.
+- Referral program: referrers earn 25% of the platform fee, paid within the sweep transaction.
+- Free alternative for technical users: `spl-token close --gc` in the Solana CLI.
+
+## Main pages
+- [Home / wallet checker](https://solanasweeper.com/): scan any Solana address and see reclaimable SOL
+- [How it works](https://solanasweeper.com/how-it-works)
+- [Safety](https://solanasweeper.com/safety): what the transaction contains and how to verify it
+- [FAQ](https://solanasweeper.com/faq)
+- [Referral program](https://solanasweeper.com/referral)
+- [Founders](https://solanasweeper.com/founders)
+- [Roadmap](https://solanasweeper.com/roadmap)
+
+## Guides
+- [What is rent on Solana?](https://solanasweeper.com/guide/what-is-rent-on-solana)
+- [How to reclaim your SOL](https://solanasweeper.com/guide/how-to-reclaim-your-sol)
+- [Is it safe to close Solana token accounts?](https://solanasweeper.com/guide/is-it-safe)
+- [What you can't reclaim (dust, cNFTs, metadata)](https://solanasweeper.com/guide/what-you-cant-reclaim)
+- [Burn or swap Solana dust?](https://solanasweeper.com/guide/burn-or-swap-dust)
+- [Common mistakes when cleaning a Solana wallet](https://solanasweeper.com/guide/common-mistakes)
+
+## Blog
+- [Solana rent step 3: why your old empty accounts are worth more than new ones](https://solanasweeper.com/blog/solana-rent-step-3-old-accounts-worth-more)
+- [Why two rent scanners give different numbers](https://solanasweeper.com/blog/why-rent-scanners-show-different-numbers)
+- [Solana cut rent by 9%: what it means](https://solanasweeper.com/blog/solana-rent-reduction-live-what-it-means)
+- [Insufficient funds for rent on Solana](https://solanasweeper.com/blog/insufficient-funds-for-rent-solana)
+- [Why every Solana token you held costs 0.002 SOL](https://solanasweeper.com/blog/every-solana-token-costs-0002-sol)
+- [Agave 4.2 rent reduction explained](https://solanasweeper.com/blog/agave-4-2-rent-reduction-reclaimable-sol)
+
+## Error explainers
+- [Transaction simulation failed](https://solanasweeper.com/errors/transaction-simulation-failed)
+- [Custom program error 0x1 (InsufficientFunds)](https://solanasweeper.com/errors/custom-program-error-0x1)
+- [Custom program error 0xb (NonNativeHasBalance)](https://solanasweeper.com/errors/custom-program-error-0xb)
+- [Custom program error 0x23 (withheld transfer fees)](https://solanasweeper.com/errors/custom-program-error-0x23)

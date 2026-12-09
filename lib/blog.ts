@@ -15,6 +15,14 @@ export type BlogArticle = {
 // Nieuwste eerst: /blog rendert deze volgorde ongewijzigd.
 export const BLOG_ARTICLES: BlogArticle[] = [
   {
+    slug: 'solana-rent-step-3-old-accounts-worth-more',
+    title: 'Solana rent step 3: why your old empty accounts are worth more than new ones',
+    description:
+      'Step 3 of SIMD-0437 roughly halves rent for new Solana accounts. Accounts opened before September keep their full 0.00204 SOL deposit, and closing one still returns all of it.',
+    datePublished: '2026-12-09',
+    readingTime: '4 min read',
+  },
+  {
     slug: 'why-rent-scanners-show-different-numbers',
     title: 'Why two rent scanners give you different numbers for the same wallet',
     description:
