@@ -9,11 +9,20 @@ export type BlogArticle = {
   title: string; // <title> + OG/Twitter + JSON-LD headline
   description: string; // meta description
   datePublished: string; // YYYY-MM-DD
+  dateModified?: string; // YYYY-MM-DD, alleen zetten als de tekst echt is aangepast
   readingTime: string;
 };
 
 // Nieuwste eerst: /blog rendert deze volgorde ongewijzigd.
 export const BLOG_ARTICLES: BlogArticle[] = [
+  {
+    slug: 'solana-rent-step-three-old-accounts',
+    title: 'Solana rent just dropped 63%. Your old token accounts are now worth the most.',
+    description:
+      'Rent reduction step three (SIMD-0437) is live. A new token account now locks 0.00075 SOL. Accounts opened before the cuts still hold up to 0.00204 SOL, and closing them returns all of it.',
+    datePublished: '2026-12-09',
+    readingTime: '3 min read',
+  },
   {
     slug: 'why-rent-scanners-show-different-numbers',
     title: 'Why two rent scanners give you different numbers for the same wallet',
@@ -28,6 +37,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     description:
       'The first rent cut is live: 9% lower, four steps to go. Empty accounts still return the full deposit — accounts that hold tokens now sit on a surplus that has to be withdrawn.',
     datePublished: '2026-09-07',
+    dateModified: '2026-12-09',
     readingTime: '3 min read',
   },
   {

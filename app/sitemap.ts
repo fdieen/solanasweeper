@@ -17,12 +17,12 @@ const SITE_URL = "https://solanasweeper.com";
  * en lib/blog (datePublished), zodat de datum bij het artikel zelf blijft staan.
  */
 const CONTENT_UPDATED: Record<string, string> = {
-  "": "2026-08-15",
+  "": "2026-12-09",
   "/how-it-works": "2026-08-15",
   "/safety": "2026-08-15",
-  "/faq": "2026-08-15",
+  "/faq": "2026-12-09",
   "/guide": "2026-07-09",
-  "/blog": "2026-09-19",
+  "/blog": "2026-12-09",
   "/errors": "2026-09-20",
   "/referral": "2026-07-19",
   "/links": "2026-07-23",
@@ -49,7 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const blogEntries: MetadataRoute.Sitemap = BLOG_ARTICLES.map((a) => ({
     url: `${SITE_URL}/blog/${a.slug}`,
-    lastModified: a.datePublished,
+    lastModified: a.dateModified ?? a.datePublished,
     changeFrequency: "monthly",
   }));
 

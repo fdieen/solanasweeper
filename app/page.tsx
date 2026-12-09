@@ -26,7 +26,7 @@ const answers: { q: string; paras: string[]; link?: { text: string; href: string
   {
     q: 'What is the SOL locked in my token accounts?',
     paras: [
-      'It is rent: a deposit Solana charges to store each token account on-chain, roughly 0.00204 SOL per account.',
+      'It is rent: a deposit Solana charges to store each token account on-chain. Accounts opened before the 2026 rent cuts hold about 0.00204 SOL; new ones lock about 0.00075 SOL.',
       'Every token you have ever received opened its own account and locked that deposit. Selling the token does not give it back. The empty account sits there holding your SOL until someone closes it. It is not an airdrop or a reward, it is money you already paid.',
     ],
     link: { text: 'What is rent on Solana?', href: '/guide/what-is-rent-on-solana' },
@@ -34,7 +34,7 @@ const answers: { q: string; paras: string[]; link?: { text: string; href: string
   {
     q: 'How much can I reclaim?',
     paras: [
-      'Two things come back. The rent is predictable: about 0.00204 SOL per empty account, so 100 inactive accounts hold roughly 0.2 SOL. The dust is not predictable. Some wallets hold a few cents, some hold a few hundred dollars in coins nobody bothered to sell. Airdrop farmers and memecoin traders almost always find more than they expected, on both counts.',
+      'Two things come back. The rent is predictable: up to 0.00204 SOL per empty account, depending on when it was opened, so 100 older inactive accounts hold up to about 0.2 SOL. The dust is not predictable. Some wallets hold a few cents, some hold a few hundred dollars in coins nobody bothered to sell. Airdrop farmers and memecoin traders almost always find more than they expected, on both counts.',
       'Run the checker to see your own numbers. It does not need your wallet connected.',
     ],
     link: { text: 'See how it works', href: '/how-it-works' },
@@ -42,7 +42,7 @@ const answers: { q: string; paras: string[]; link?: { text: string; href: string
   {
     q: 'Why we swap your dust instead of burning it',
     paras: [
-      'Most wallet cleaners burn whatever is left in your accounts. Burning destroys the token and hands you the rent deposit, about 0.00204 SOL, and nothing else. That is fine when the token is truly worthless, but a lot of dust is not worthless. It is a few dollars of a coin you stopped watching.',
+      'Most wallet cleaners burn whatever is left in your accounts. Burning destroys the token and hands you the rent deposit, up to 0.00204 SOL, and nothing else. That is fine when the token is truly worthless, but a lot of dust is not worthless. It is a few dollars of a coin you stopped watching.',
       'Pro Mode routes that dust through Jupiter and sells it for SOL, so the value comes back to you instead of going up in smoke. The accounts that were already empty are closed in the same sweep and their rent comes with it. An account that only empties because of the swap is closed the next time you sweep. Fun Mode skips the swap and simply closes the empty accounts, which is what you want when there is nothing left to sell.',
       'That is also why our fee looks higher than the burners. Their percentage comes off the rent alone. Ours comes off the rent plus whatever the dust was actually worth, and you keep the rest.',
     ],
@@ -64,7 +64,7 @@ const answers: { q: string; paras: string[]; link?: { text: string; href: string
 const homeFaq: { q: string; a: string; link?: { text: string; href: string } }[] = [
   {
     q: `Why do I get "insufficient funds for rent" when I still have SOL?`,
-    a: `Solana rejects any transaction that would leave an account below its rent minimum — about 0.00089 SOL for your wallet and 0.00204 SOL for each new token account. Topping up fixes it, and so does closing the empty token accounts you already own: that rent comes straight back to your wallet.`,
+    a: `Solana rejects any transaction that would leave an account below its rent minimum — about 0.00033 SOL for your wallet and 0.00075 SOL for each new token account. Topping up fixes it, and so does closing the empty token accounts you already own: that rent comes straight back to your wallet.`,
     link: { text: 'Insufficient funds for rent: what it means and how to fix it', href: '/blog/insufficient-funds-for-rent-solana' },
   },
   {
@@ -85,7 +85,7 @@ const homeFaq: { q: string; a: string; link?: { text: string; href: string } }[]
   },
   {
     q: `What does SolanaSweeper clean?`,
-    a: `SolanaSweeper closes empty SPL Token and Token-2022 accounts, returning the locked rent deposit of roughly 0.00204 SOL per account to your wallet.`,
+    a: `SolanaSweeper closes empty SPL Token and Token-2022 accounts, returning the locked rent deposit, up to 0.00204 SOL per account, to your wallet.`,
   },
   {
     q: `What if my token accounts still hold dust?`,
@@ -162,7 +162,7 @@ export default function Home() {
                 margin: '0 0 14px',
                 maxWidth: '380px',
               }}>
-                Every token you have ever held left an empty account behind with about 0.00204 SOL locked inside.
+                Every token you have ever held left an empty account behind with up to 0.00204 SOL locked inside.
                 SolanaSweeper swaps the dust instead of burning it, closes the accounts, and sends the SOL back to your wallet.
               </p>
               </div>
@@ -233,7 +233,7 @@ export default function Home() {
                 </svg>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
                   <span style={{ fontWeight: 500, lineHeight: 1.3 }}>
-                    Reclaim <b style={{ color: '#14F195', fontWeight: 700 }}>~0.002&nbsp;SOL</b> per account you close
+                    Reclaim <b style={{ color: '#14F195', fontWeight: 700 }}>up to 0.002&nbsp;SOL</b> per account you close
                   </span>
                   <span style={{ fontSize: '0.76rem', color: 'rgba(255,255,255,0.42)', letterSpacing: '0.2px', lineHeight: 1.45 }}>
                     Adds up the more you sweep:<br />

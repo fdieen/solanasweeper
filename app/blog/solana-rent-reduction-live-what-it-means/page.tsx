@@ -106,6 +106,19 @@ export default function BlogRentReductionLive() {
 
         {/* Body — hergebruikt de guide-prose typografie; blog-prose voegt tabel + codeblok toe */}
         <div className="guide-prose blog-prose">
+          <p
+            style={{
+              padding: '14px 18px', borderRadius: '12px',
+              background: 'rgba(20,241,149,0.06)', border: '1px solid rgba(20,241,149,0.25)',
+            }}
+          >
+            <strong>Update, December 9, 2026:</strong> step three is now live and rent is 63% below
+            where it started. A new token account locks about 0.00075 SOL. Read{' '}
+            <a href="/blog/solana-rent-step-three-old-accounts">
+              what step three means for your old accounts
+            </a>
+            .
+          </p>
           <p>
             On September 3, 2026, Solana activated the first step of SIMD-0437, the{' '}
             <a href="/blog/agave-4-2-rent-reduction-reclaimable-sol">rent reduction plan</a>. The
@@ -126,7 +139,7 @@ export default function BlogRentReductionLive() {
           </p>
           <p>
             The rent reduction lowers the <em>minimum</em> deposit for a token account from about
-            0.00204 SOL to about 0.00185 SOL. Two things follow:
+            0.00204 SOL to about 0.00186 SOL. Two things follow:
           </p>
           <ol>
             <li>
@@ -135,7 +148,7 @@ export default function BlogRentReductionLive() {
             </li>
             <li>
               <strong>Existing accounts now hold more than they need.</strong> Your old accounts
-              were not touched. They still contain the full 0.00204 SOL, which is now about 0.00019
+              were not touched. They still contain the full 0.00204 SOL, which is now about 0.00018
               SOL above the new minimum.
             </li>
           </ol>
@@ -180,8 +193,8 @@ export default function BlogRentReductionLive() {
             between what old accounts hold and what they need:
           </p>
           <ul>
-            <li>After step 2 (planned for September): existing accounts hold about 27% more than the new minimum.</li>
-            <li>After step 5 (late 2026): about 90% more.</li>
+            <li>After step 2: accounts from before the cuts hold about 37% more than the new minimum.</li>
+            <li>After step 5: about ten times the new minimum. (Step three went live on December 9, 2026; steps four and five have no fixed dates.)</li>
           </ul>
           <p>Two practical consequences:</p>
           <ul>

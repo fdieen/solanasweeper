@@ -105,7 +105,7 @@ export function HomeSchema() {
         applicationCategory: 'FinanceApplication',
         operatingSystem: 'Web',
         browserRequirements: 'Requires a Solana wallet supporting the Wallet Standard or WalletConnect',
-        description: `SolanaSweeper is a non-custodial Solana dApp that closes empty SPL Token and Token-2022 accounts and returns the locked rent deposit (~0.00204 SOL per account) to your wallet. It has no smart contract of its own. It only builds instructions to Solana's SPL Token Program.`,
+        description: `SolanaSweeper is a non-custodial Solana dApp that closes empty SPL Token and Token-2022 accounts and returns the locked rent deposit (up to 0.00204 SOL per account) to your wallet. It has no smart contract of its own. It only builds instructions to Solana's SPL Token Program.`,
         publisher: ORG_REF,
         // price 0 = niets vooraf, geen abonnement. De werkelijke vergoeding is een
         // percentage van wat je terugkrijgt en kan dus geen vaste prijs zijn; die
@@ -315,7 +315,7 @@ export function BlogPostSchema({ article }: { article: BlogArticle }) {
             headline: article.title,
             description: article.description,
             datePublished: article.datePublished,
-            dateModified: article.datePublished,
+            dateModified: article.dateModified ?? article.datePublished,
             author: ORG_REF,
             publisher: ORG_REF,
             mainEntityOfPage: { '@type': 'WebPage', '@id': url },
