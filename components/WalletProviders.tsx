@@ -4,8 +4,6 @@ import { useEffect } from 'react';
 import { createAppKit } from '@reown/appkit/react';
 import { SolanaAdapter } from '@reown/appkit-adapter-solana/react';
 import { solana } from '@reown/appkit/networks';
-import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom';
-import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare';
 
 // Vul NEXT_PUBLIC_REOWN_PROJECT_ID in (.env.local) — fallback houdt build/SSR werkend
 const projectId = process.env.NEXT_PUBLIC_REOWN_PROJECT_ID || 'b56e18d47c72ab683b10814fe9495694';
@@ -14,9 +12,13 @@ const projectId = process.env.NEXT_PUBLIC_REOWN_PROJECT_ID || 'b56e18d47c72ab683
 // dev = de echte origin (localhost), prod = het productiedomein.
 const appUrl = typeof window !== 'undefined' ? window.location.origin : 'https://solanasweeper.com';
 
-const solanaAdapter = new SolanaAdapter({
-  wallets: [new PhantomWalletAdapter(), new SolflareWalletAdapter()],
-});
+// Geen losse PhantomWalletAdapter/SolflareWalletAdapter meer: beide wallets melden zich
+// zelf aan via Wallet Standard. Met de losse adapters erbij stond Phantom er in de
+// in-app browser van Phantom twee keer in, liepen er twee connect-verzoeken tegelijk en
+// weigerde Phantom het tweede ("Connection declined: a previous request is still active").
+// Op een gewone mobiele browser stuurt AppKit Phantom/Solflare zelf door naar hun in-app
+// browser (MobileWalletUtil), daar is geen adapter voor nodig.
+const solanaAdapter = new SolanaAdapter();
 
 // Solana-wallets bovenaan pinnen (WalletConnect explorer-IDs)
 const PHANTOM = 'a797aa35c0fadbfc1a53e7f675162ed5226968b44a19ee3d24385c64d1d3c393';
