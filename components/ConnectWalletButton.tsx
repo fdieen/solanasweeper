@@ -1,6 +1,7 @@
 'use client';
 
 import { useAppKit, useAppKitAccount } from '@reown/appkit/react';
+import { connectWallet } from '@/lib/mobileWallet';
 
 type Props = {
   fullWidth?: boolean;
@@ -19,7 +20,9 @@ export default function ConnectWalletButton({ fullWidth = false, showArrow = tru
 
   const onClick = () => {
     // Opent de Reown-modal: bij verbonden toont 'Account'-view (disconnect/switch)
-    open(isConnected ? { view: 'Account' } : { view: 'Connect' });
+    // Niet verbonden op een mobiele browser zonder wallet: eerst de wallet-app-keuze
+    if (isConnected) open({ view: 'Account' });
+    else connectWallet(() => open({ view: 'Connect' }));
   };
 
   return (

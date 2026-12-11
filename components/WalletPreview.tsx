@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppKit } from '@reown/appkit/react';
+import { connectWallet } from '@/lib/mobileWallet';
 import { PublicKey } from '@solana/web3.js';
 import { getProxyConnection, scanClosable } from '@/lib/solanaProxy';
 import { summarize, lamportsToSol } from '@/lib/funMode';
@@ -197,7 +198,7 @@ export default function WalletPreview() {
               </p>
 
               <button
-                onClick={() => open({ view: 'Connect' })}
+                onClick={() => connectWallet(() => open({ view: 'Connect' }))}
                 style={{
                   marginTop: '14px', width: '100%',
                   fontFamily: 'General Sans, sans-serif', fontWeight: 600, fontSize: '0.9rem',

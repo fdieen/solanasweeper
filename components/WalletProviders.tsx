@@ -6,6 +6,7 @@ import { SolanaAdapter } from '@reown/appkit-adapter-solana/react';
 import { solana } from '@reown/appkit/networks';
 import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom';
 import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare';
+import MobileWalletSheet from './MobileWalletSheet';
 
 // Vul NEXT_PUBLIC_REOWN_PROJECT_ID in (.env.local) — fallback houdt build/SSR werkend
 const projectId = process.env.NEXT_PUBLIC_REOWN_PROJECT_ID || 'b56e18d47c72ab683b10814fe9495694';
@@ -69,5 +70,10 @@ export default function WalletProviders({ children }: { children: React.ReactNod
     return () => window.removeEventListener('unhandledrejection', onRejection);
   }, []);
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <MobileWalletSheet />
+    </>
+  );
 }
