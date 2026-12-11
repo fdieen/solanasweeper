@@ -97,10 +97,9 @@ export default function BlogRentStep3OldAccounts() {
 
         <div className="guide-prose blog-prose">
           <p>
-            Solana is halfway through cutting rent by 90%, and the next step is close. Anza&apos;s
-            first monthly Activation Update, published on 30 November, lists step 3 of SIMD-0437
-            among the feature gates it expects to switch on mainnet before the next update. As of
-            early December the gate is live on testnet and devnet and still pending on mainnet.
+            Step 3 of SIMD-0437 went live on mainnet on December 9, 2026, at epoch 1110. Rent is
+            now 2,575 lamports per byte, 63% below where it started, and a new token account locks
+            about 0.00075 SOL. Two steps are left before the full 90% cut.
           </p>
           <p>
             Most coverage frames this as cheaper accounts for everyone. That is true for new
@@ -176,7 +175,7 @@ export default function BlogRentStep3OldAccounts() {
 
           <h2>The short version</h2>
           <ul>
-            <li>Step 3 is expected on mainnet soon and roughly halves rent for new accounts.</li>
+            <li>Step 3 is live on mainnet since December 9 and roughly halves rent for new accounts.</li>
             <li>Accounts opened before September still hold about 0.00204 SOL each.</li>
             <li>Closing an empty account returns everything in it, old rate included.</li>
             <li>Accounts with a token balance hold a surplus that closing cannot reach.</li>

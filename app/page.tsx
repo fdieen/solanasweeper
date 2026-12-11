@@ -64,7 +64,7 @@ const answers: { q: string; paras: string[]; link?: { text: string; href: string
 const homeFaq: { q: string; a: string; link?: { text: string; href: string } }[] = [
   {
     q: `Why do I get "insufficient funds for rent" when I still have SOL?`,
-    a: `Solana rejects any transaction that would leave an account below its rent minimum — a small minimum for your wallet and a deposit for each new token account, about 0.0015 SOL since the September 2026 rent cut. Topping up fixes it, and so does closing the empty token accounts you already own: older accounts return about 0.00204 SOL each, straight back to your wallet.`,
+    a: `Solana rejects any transaction that would leave an account below its rent minimum — a small minimum for your wallet and a deposit for each new token account, about 0.00075 SOL since step three of the rent cut on December 9, 2026. Topping up fixes it, and so does closing the empty token accounts you already own: older accounts return about 0.00204 SOL each, straight back to your wallet.`,
     link: { text: 'Insufficient funds for rent: what it means and how to fix it', href: '/blog/insufficient-funds-for-rent-solana' },
   },
   {
