@@ -3,10 +3,8 @@ import InnerLayout from '@/components/InnerLayout';
 import { getBlog, SITE_URL } from '@/lib/blog';
 import { BlogPostSchema } from '@/components/StructuredData';
 
-// VOOR PUBLICATIE: vul de activeringsdatum en -epoch in (ook datePublished in lib/blog.ts)
-// en controleer getMinimumBalanceForRentExemption(165) opnieuw; verwacht 387,346.
-const ACTIVATION_DATE = '[DATUM]'; // bv. 'January 12, 2027'
-const ACTIVATION_EPOCH = '[EPOCH]';
+// Vooruitblik, gepubliceerd 18-12-2026 toen stap 4 nog niet actief was (rent(165) = 754,475).
+// Op de activeringsdag herschrijven naar de "is live"-versie met datum en epoch.
 
 const article = getBlog('solana-rent-step-4-new-accounts-0-00039-sol')!;
 
@@ -72,7 +70,7 @@ export default function BlogRentStep4() {
               lineHeight: 1.1, color: '#fff', margin: '0 0 14px',
             }}
           >
-            Solana rent step 4 is live: what it means for the SOL in your old accounts
+            Solana rent step 4 is next: what it means for the SOL in your old accounts
           </h1>
           <p
             style={{
@@ -83,7 +81,7 @@ export default function BlogRentStep4() {
           >
             <span style={{ color: '#14F195' }}>Blog</span>
             <span style={{ color: 'rgba(255,255,255,0.22)' }}>·</span>
-            <time dateTime={article.datePublished}>{ACTIVATION_DATE}</time>
+            <time dateTime={article.datePublished}>December 18, 2026</time>
             <span style={{ color: 'rgba(255,255,255,0.22)' }}>·</span>
             <span>{article.readingTime}</span>
           </p>
@@ -97,16 +95,25 @@ export default function BlogRentStep4() {
             paddingBottom: '32px', borderBottom: '1px solid rgba(255,255,255,0.08)',
           }}
         >
-          {`Step 4 of Solana's rent reduction went live on ${ACTIVATION_DATE}, at epoch ${ACTIVATION_EPOCH}. A new token account now needs 387,346 lamports, about 0.00039 SOL. The accounts already in your wallet did not change: each one still holds the deposit from the day it was opened.`}
+          Step 4 of Solana&apos;s rent reduction is the next one in line. Once it activates, a new token
+          account will need 387,346 lamports, about 0.00039 SOL, half of today&apos;s 0.00075. The
+          accounts already in your wallet will not change: each one keeps the deposit from the day it
+          was opened.
         </p>
 
         <div className="guide-prose blog-prose">
-          <h2>What changed</h2>
+          <h2>What step 4 changes</h2>
           <p>
             SIMD-0437 lowers the rent rate in five steps, from 6,960 lamports per byte to 696.
-            Step 4 takes it from 2,575 to 1,322. A token account is 165 bytes of data plus 128
-            bytes of overhead, so its deposit is now{' '}
+            Three steps are live; step 3 activated on December 9, 2026, at epoch 1110. Step 4 takes
+            the rate from 2,575 to 1,322. A token account is 165 bytes of data plus 128 bytes of
+            overhead, so its deposit becomes{' '}
             <code>(128 + 165) × 1,322 = 387,346 lamports</code>.
+          </p>
+          <p>
+            The gate for step 4 ships in Agave v4.5. Like every step, it only activates after a
+            review of the previous one, so there is no fixed date yet. We will update this post the
+            day it goes live.
           </p>
           <div className="table-wrap">
             <table>
@@ -118,16 +125,17 @@ export default function BlogRentStep4() {
                 <tr><td>Step 1 (Sep 2026)</td><td>6,333</td><td>1,855,569 = 0.00186 SOL</td></tr>
                 <tr><td>Step 2 (epoch 1033)</td><td>5,080</td><td>1,488,440 = 0.00149 SOL</td></tr>
                 <tr><td>Step 3 (Dec 9, 2026, epoch 1110)</td><td>2,575</td><td>754,475 = 0.00075 SOL</td></tr>
-                <tr><td>{`Step 4 (${ACTIVATION_DATE}, epoch ${ACTIVATION_EPOCH})`}</td><td>1,322</td><td>387,346 = 0.00039 SOL</td></tr>
+                <tr><td>Step 4 (next, no date yet)</td><td>1,322</td><td>387,346 = 0.00039 SOL</td></tr>
               </tbody>
             </table>
           </div>
 
-          <h2>What did not change</h2>
+          <h2>What will not change</h2>
           <p>
             Rent is a deposit, not a fee. An account keeps the lamports it was funded with until it
             is closed. The rate cut only changes what new accounts need. An empty account from 2023
-            still holds 0.00204 SOL, more than five times what a new one needs today.
+            still holds 0.00204 SOL, and after step 4 that is more than five times what a new one
+            will need.
           </p>
 
           <h2>Why old accounts are now the valuable ones</h2>

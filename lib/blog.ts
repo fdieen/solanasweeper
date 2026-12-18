@@ -16,10 +16,10 @@ export type BlogArticle = {
 export const BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: 'solana-rent-step-4-new-accounts-0-00039-sol',
-    title: 'Solana Rent Step 4: New Accounts Now 0.00039 SOL',
+    title: 'Solana Rent Step 4: New Accounts Drop to 0.00039 SOL',
     description:
-      'Rent step 4 of SIMD-0437 is live. A new token account now needs about 0.00039 SOL. Accounts you opened earlier still hold up to 0.00204 SOL each, and closing them returns all of it.',
-    datePublished: '2026-12-XX', // VOOR PUBLICATIE: activeringsdatum invullen
+      'Rent step 4 of SIMD-0437 is next. A new token account will need about 0.00039 SOL. Accounts you opened earlier keep up to 0.00204 SOL each, and closing them returns all of it.',
+    datePublished: '2026-12-18',
     readingTime: '3 min read',
   },
   {
