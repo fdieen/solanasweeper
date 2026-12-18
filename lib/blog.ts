@@ -16,7 +16,7 @@ export type BlogArticle = {
 export const BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: 'solana-rent-step-3-old-accounts-worth-more',
-    title: 'Solana rent step 3: why your old empty accounts are worth more than new ones',
+    title: 'Solana Rent Step 3: Old Accounts Are Worth More',
     description:
       'Step 3 of SIMD-0437 roughly halves rent for new Solana accounts. Accounts opened before September keep their full 0.00204 SOL deposit, and closing one still returns all of it.',
     datePublished: '2026-12-09',
@@ -32,7 +32,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   },
   {
     slug: 'solana-rent-reduction-live-what-it-means',
-    title: 'Solana just cut rent by 9%. Here is what that actually means for your wallet.',
+    title: 'Solana Cut Rent by 9%: What It Means for You',
     description:
       'The first rent cut is live: 9% lower, four steps to go. Empty accounts still return the full deposit — accounts that hold tokens now sit on a surplus that has to be withdrawn.',
     datePublished: '2026-09-07',
@@ -40,7 +40,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   },
   {
     slug: 'insufficient-funds-for-rent-solana',
-    title: 'Insufficient funds for rent on Solana: what it means and how to fix it',
+    title: 'Insufficient Funds for Rent on Solana: How to Fix It',
     description:
       "Seeing 'insufficient funds for rent' or 'InsufficientFundsForRent' in Phantom, Solflare or Jupiter? Here's what Solana rent is, why the error appears even when you have SOL, and three ways to fix it in under a minute.",
     datePublished: '2026-09-07',
@@ -48,16 +48,15 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   },
   {
     slug: 'every-solana-token-costs-0002-sol',
-    title: 'Why every Solana token you ever held costs you 0.002 SOL',
+    title: 'Why every Solana token you held left SOL behind',
     description:
-      'Each token you receive on Solana quietly locks 0.002 SOL in a token account — and it stays locked after you sell. Here\'s how the math adds up, how to see your number, and how to get it back.',
+      'Each token you receive on Solana locks a rent deposit in a token account, up to 0.002 SOL, and it stays locked after you sell. How the math adds up, how to see your number, and how to get it back.',
     datePublished: '2026-09-07',
     readingTime: '3 min read',
   },
   {
     slug: 'agave-4-2-rent-reduction-reclaimable-sol',
-    title:
-      'Agave 4.2 Rent Reduction: What It Actually Means for the SOL Locked in Your Token Accounts',
+    title: 'Agave 4.2 Rent Reduction and Your Locked SOL',
     description:
       "Solana is cutting rent by up to 10x. Your existing token accounts are not affected — here's the math, the activation schedule, and what actually changes.",
     datePublished: '2026-07-31',

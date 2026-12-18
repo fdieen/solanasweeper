@@ -67,7 +67,7 @@ export default function BlogEveryTokenCostsRent() {
               lineHeight: 1.1, color: '#fff', margin: '0 0 14px',
             }}
           >
-            Why every Solana token you ever held costs you 0.002 SOL
+            Why every Solana token you held left SOL behind
           </h1>
           <p
             style={{
@@ -97,6 +97,34 @@ export default function BlogEveryTokenCostsRent() {
 
         {/* Body — hergebruikt de guide-prose typografie; blog-prose voegt tabel + codeblok toe */}
         <div className="guide-prose blog-prose">
+          <div className="note">
+            <p>
+              <strong>Update, December 18, 2026:</strong> the 0.002 SOL in this article is the
+              original rate, and it still applies to every account opened before September 3,
+              2026. Solana is cutting rent for new accounts in five steps. What a token account
+              holds depends on when it was opened:
+            </p>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Opened</th><th>Lamports per byte</th><th>Token account</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Before Sep 3, 2026 (original)</td><td>6,960</td><td>2,039,280 lamports = 0.00204 SOL</td></tr>
+                  <tr><td>Step 1 (Sep 2026)</td><td>6,333</td><td>1,855,569 = 0.00186 SOL</td></tr>
+                  <tr><td>Step 2 (epoch 1033)</td><td>5,080</td><td>1,488,440 = 0.00149 SOL</td></tr>
+                  <tr><td>Step 3 (Dec 9, 2026, epoch 1110)</td><td>2,575</td><td>754,475 = 0.00075 SOL</td></tr>
+                  <tr><td>Step 4 (not yet active)</td><td>1,322</td><td>387,346 = 0.00039 SOL</td></tr>
+                  <tr><td>Step 5 (final)</td><td>696</td><td>203,928 = 0.00020 SOL</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Closing an account always returns what that account actually holds, not today&apos;s
+              rate. More in <a href="/blog/solana-rent-step-3-old-accounts-worth-more">our step 3
+              post</a>.
+            </p>
+          </div>
           <p>
             Here is a number most Solana users never look at: <strong>0.00203928 SOL</strong>.
           </p>

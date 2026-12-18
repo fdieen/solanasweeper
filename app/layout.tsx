@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s · SolanaSweeper",
   },
   description:
-    "Reclaim the SOL locked in your wallet's empty token accounts, about 0.00204 SOL each, and swap dust to SOL instead of burning it. Non-custodial Solana cleaner.",
+    "Reclaim the SOL locked in your wallet's empty token accounts, up to 0.00204 SOL each, and swap dust to SOL instead of burning it. Non-custodial Solana cleaner.",
   applicationName: "SolanaSweeper",
   keywords: [
     "Solana",
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
     siteName: "SolanaSweeper",
     title: "SolanaSweeper – Reclaim SOL rent from empty token accounts | Solana cleaner",
     description:
-      "Reclaim the SOL locked in your wallet's empty token accounts, about 0.00204 SOL each, and swap dust to SOL instead of burning it. Non-custodial Solana cleaner.",
+      "Reclaim the SOL locked in your wallet's empty token accounts, up to 0.00204 SOL each, and swap dust to SOL instead of burning it. Non-custodial Solana cleaner.",
     locale: "en_US",
     // Statische PNG in /public i.p.v. een dynamische edge-route: die gaf 0 bytes
     // terug, waardoor de X/OG-card leeg bleef. Statisch is betrouwbaar voor crawlers.

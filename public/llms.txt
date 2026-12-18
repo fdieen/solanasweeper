@@ -34,7 +34,7 @@ Key facts:
 - [Why two rent scanners give different numbers](https://solanasweeper.com/blog/why-rent-scanners-show-different-numbers)
 - [Solana cut rent by 9%: what it means](https://solanasweeper.com/blog/solana-rent-reduction-live-what-it-means)
 - [Insufficient funds for rent on Solana](https://solanasweeper.com/blog/insufficient-funds-for-rent-solana)
-- [Why every Solana token you held costs 0.002 SOL](https://solanasweeper.com/blog/every-solana-token-costs-0002-sol)
+- [Why every Solana token you held left SOL behind](https://solanasweeper.com/blog/every-solana-token-costs-0002-sol)
 - [Agave 4.2 rent reduction explained](https://solanasweeper.com/blog/agave-4-2-rent-reduction-reclaimable-sol)
 
 ## Error explainers

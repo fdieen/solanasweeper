@@ -117,7 +117,7 @@ export default function BlogRentStep3OldAccounts() {
             <li><strong>Original, 6,960 lamports/byte:</strong> 0.00203928 SOL</li>
             <li><strong>Step 1, 6,333 (live since 3 September):</strong> about 0.00186 SOL</li>
             <li><strong>Step 2, 5,080 (live since 11 September):</strong> about 0.00149 SOL</li>
-            <li><strong>Step 3, 2,575 (expected next):</strong> about 0.00075 SOL</li>
+            <li><strong>Step 3, 2,575 (live since December 9):</strong> about 0.00075 SOL</li>
             <li><strong>Step 4, 1,322 (gate ships in Agave v4.5):</strong> about 0.00039 SOL</li>
             <li><strong>Step 5, 696:</strong> about 0.0002 SOL</li>
           </ul>

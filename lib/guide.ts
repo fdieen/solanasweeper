@@ -40,7 +40,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
     excerpt:
       'Your wallet is holding SOL you cannot spend. Not because anyone is charging you, but because every account on Solana carries a storage deposit — one you can get back.',
     datePublished: '2026-07-09',
-    dateModified: '2026-08-28',
+    dateModified: '2026-12-18',
     readingTime: '7 min read',
   },
   {

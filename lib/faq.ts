@@ -12,7 +12,7 @@ export type Faq = { q: string; a: string; link?: { text: string; href: string } 
 export const FAQS: Faq[] = [
   {
     q: 'How do I get my SOL back from empty token accounts?',
-    a: `You get it back by closing the account. Every empty SPL token account still holds a rent deposit of about 0.00204 SOL, and closing it returns that deposit to your wallet in the same transaction. Every token you have ever held opened its own account, and each one locked that deposit when it was created. Selling or transferring the token does not return it — the empty account keeps it until you close it. SolanaSweeper scans your address, finds every empty account, and batches the closes so you sign once instead of a hundred times.`,
+    a: `You get it back by closing the account. Every empty SPL token account still holds a rent deposit of up to 0.00204 SOL, depending on when it was opened, and closing it returns that deposit to your wallet in the same transaction. Every token you have ever held opened its own account, and each one locked that deposit when it was created. Selling or transferring the token does not return it — the empty account keeps it until you close it. SolanaSweeper scans your address, finds every empty account, and batches the closes so you sign once instead of a hundred times.`,
     link: { text: 'See how it works', href: '/how-it-works' },
   },
   {
@@ -21,7 +21,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'How much SOL can I recover from empty accounts?',
-    a: `About 0.00204 SOL per empty account, so a wallet with 100 dead accounts is holding roughly 0.2 SOL. The exact figure depends on the account's data size, and Token-2022 accounts with extensions can hold slightly more. Active traders, airdrop farmers and anyone who lived through a memecoin season typically carry dozens to hundreds of these. You can check any address on SolanaSweeper without connecting a wallet, so you can see the number before deciding anything.`,
+    a: `It depends on when each account was opened. Accounts from before September 2026 hold about 0.00204 SOL, accounts from September to early December about 0.0015 to 0.0019 SOL, and accounts opened since December 9, 2026 about 0.00075 SOL. A wallet with 100 old dead accounts has roughly 0.2 SOL waiting. Run the checker to see your own number before you connect.`,
     link: { text: 'Scan an address', href: '/' },
   },
   {
@@ -30,7 +30,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'What is rent-exempt SOL on Solana?',
-    a: `Rent is a one-time deposit Solana charges for the storage an account occupies on-chain, about 0.00204 SOL for a standard token account. Instead of billing you monthly, the network asks for a deposit that makes the account exempt from being reclaimed. The deposit stays yours the whole time. It is not a fee and not an airdrop — it is your own SOL, parked. Close the account and it comes back.`,
+    a: `Rent is a one-time deposit Solana charges for the storage an account occupies on-chain, up to 0.00204 SOL for a standard token account, depending on when it was opened. Instead of billing you monthly, the network asks for a deposit that makes the account exempt from being reclaimed. The deposit stays yours the whole time. It is not a fee and not an airdrop — it is your own SOL, parked. Close the account and it comes back.`,
     link: { text: 'Read the guide', href: '/guide/what-is-rent-on-solana' },
   },
   {
@@ -47,7 +47,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'What fee does SolanaSweeper charge?',
-    a: `SolanaSweeper takes ${FEE_PERCENT}% of the SOL you reclaim, deducted from the returned amount — you keep ${100 - FEE_PERCENT}%, and never pay out of pocket. On a typical empty account holding 0.00204 SOL, you keep about 0.00184 SOL and we take 0.0002 SOL. The fee is a plain SystemProgram.transfer inside the same transaction you sign, so you can see the exact amount and destination in your wallet before approving anything. No subscription, no minimum, and no charge if nothing is reclaimed.`,
+    a: `SolanaSweeper takes ${FEE_PERCENT}% of the SOL you reclaim, deducted from the returned amount — you keep ${100 - FEE_PERCENT}%, and never pay out of pocket. On an older empty account holding 0.00204 SOL, you keep about 0.00184 SOL and we take about 0.0002 SOL. The fee is a plain SystemProgram.transfer inside the same transaction you sign, so you can see the exact amount and destination in your wallet before approving anything. No subscription, no minimum, and no charge if nothing is reclaimed.`,
   },
   {
     q: 'Which wallets work with SolanaSweeper?',
@@ -69,7 +69,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'How is SolanaSweeper different from other Solana cleaners?',
-    a: `SolanaSweeper runs no smart contract of its own, so there is nothing you have to trust beyond Solana's own programs and the transaction in front of you. You can also scan any address before connecting a wallet at all. Most comparisons of Solana cleanup tools are written by the tools themselves, and the fee figures contradict each other depending on who published them. The honest position is that on 0.00204 SOL per account, the difference between a 2% and a 20% fee is a few dollars across a full cleanup — what actually matters is whether you can verify what you are signing. For pure rent reclamation with no third party at all, spl-token close --gc in the Solana CLI is free and always will be. We are selling batching, safety checks and a UI, not capability.`,
+    a: `SolanaSweeper runs no smart contract of its own, so there is nothing you have to trust beyond Solana's own programs and the transaction in front of you. You can also scan any address before connecting a wallet at all. Most comparisons of Solana cleanup tools are written by the tools themselves, and the fee figures contradict each other depending on who published them. The honest position is that on up to 0.00204 SOL per account, the difference between a 2% and a 20% fee is a few dollars across a full cleanup — what actually matters is whether you can verify what you are signing. For pure rent reclamation with no third party at all, spl-token close --gc in the Solana CLI is free and always will be. We are selling batching, safety checks and a UI, not capability.`,
   },
   {
     q: 'Do you burn my tokens?',
@@ -81,6 +81,6 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'Why is your fee 10% when other tools charge 2%?',
-    a: `Because it is a percentage of a different number. A burner takes its cut of the rent, roughly 0.002 SOL per account. We take ours of the rent plus the SOL your dust sold for, and that second number is usually the larger one. If your dust is genuinely worthless, Fun Mode gives you the same outcome as a burner and you can judge the fee against the amount the checker showed you before you connected.`,
+    a: `Because it is a percentage of a different number. A burner takes its cut of the rent, up to 0.002 SOL per account. We take ours of the rent plus the SOL your dust sold for, and that second number is usually the larger one. If your dust is genuinely worthless, Fun Mode gives you the same outcome as a burner and you can judge the fee against the amount the checker showed you before you connected.`,
   },
 ];

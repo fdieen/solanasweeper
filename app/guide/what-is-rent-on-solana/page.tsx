@@ -70,6 +70,12 @@ export default function Page() {
         That number — roughly two thousandths of a SOL — is the figure to remember. It is what every
         ordinary token account in your wallet is holding.
       </p>
+      <p>
+        That is the original rate, and it is what every account opened before September 3, 2026
+        still holds. Solana has since cut the rate in steps. Since December 9, 2026 a new token
+        account needs 754,475 lamports, about 0.00075 SOL. Closing an account always returns what
+        that account actually holds, not today&apos;s rate.
+      </p>
       <p>You can check any size yourself with the Solana CLI:</p>
       <pre>
         <code>{`solana rent 165`}</code>
@@ -170,9 +176,9 @@ export default function Page() {
         Nothing expires and there is no deadline.
       </p>
       <p>
-        <strong>New accounts created after each step will hold less.</strong>{' '}Once the reduction
-        is fully live, a new token account will lock roughly 0.000204 SOL instead of 0.00203928 — a
-        tenth of what it costs today.
+        <strong>New accounts created after each step will hold less.</strong>{' '}Once all five steps
+        are live, a new token account will lock roughly 0.000204 SOL, a tenth of the original
+        0.00204.
       </p>
       <p>
         Put together: the accounts sitting in your wallet right now hold more rent than any account

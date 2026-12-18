@@ -57,7 +57,7 @@ export default function HowItWorks() {
           <p>Only the empty ones can be closed. Accounts still holding tokens are left alone, and Solana would refuse to close them anyway. Frozen accounts are excluded because they cannot be closed until the mint authority thaws them.</p>
 
           <h2>How much SOL will I get back?</h2>
-          <p>{`About 0.00204 SOL per empty account, minus our ${FEE_PERCENT}% fee and the network fee.`}</p>
+          <p>{`Up to 0.00204 SOL per empty account opened before September 2026, less for newer ones, minus our ${FEE_PERCENT}% fee and the network fee.`}</p>
           <p>The scanner shows you the exact total before you sign anything. A wallet with 100 dead accounts is holding roughly 0.2 SOL. Token-2022 accounts with extensions can hold slightly more, and the <a href="/faq">FAQ</a> breaks down the fee math in detail.</p>
 
           <h2>How many transactions do I have to sign?</h2>
