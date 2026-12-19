@@ -1,7 +1,8 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { useAppKit, useAppKitAccount } from '@reown/appkit/react';
+import { useAppKitAccount } from '@reown/appkit/react';
+import { useAppKitWallet } from '@reown/appkit-wallet-button/react';
 import { track } from '@/lib/analytics';
 
 /**
@@ -81,11 +82,11 @@ function deeplink(base: string): string {
 
 export default function OpenInWalletButtons() {
   const mode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const { open } = useAppKit();
   const { isConnected } = useAppKitAccount();
+  const { connect } = useAppKitWallet({ namespace: 'solana' });
   if (!mode || isConnected) return null;
   if (mode.startsWith('desktop')) {
-    return <DesktopWalletButtons hasPhantom={mode[8] === '1'} hasSolflare={mode[9] === '1'} onConnect={() => open({ view: 'Connect' })} />;
+    return <DesktopWalletButtons hasPhantom={mode[8] === '1'} hasSolflare={mode[9] === '1'} onConnect={(w) => { void connect(w); }} />;
   }
 
   return (
@@ -141,34 +142,33 @@ export default function OpenInWalletButtons() {
  * Desktop: geïnstalleerde extensie → direct verbinden; niet geïnstalleerd → downloadpagina
  * van de wallet zelf, zodat een nieuwe gebruiker niet vastloopt op een lege connect-lijst.
  */
-function DesktopWalletButtons({ hasPhantom, hasSolflare, onConnect }: { hasPhantom: boolean; hasSolflare: boolean; onConnect: () => void }) {
+function DesktopWalletButtons({ hasPhantom, hasSolflare, onConnect }: { hasPhantom: boolean; hasSolflare: boolean; onConnect: (w: 'phantom' | 'solflare') => void }) {
+  // Direct naar de wallet, zonder keuzevenster: met extensie opent de extensie-popup,
+  // zonder extensie toont AppKit 'Not detected' met een downloadknop.
   const base: React.CSSProperties = {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-    minHeight: '42px', padding: '10px 16px', flex: 1,
-    fontFamily: 'General Sans, sans-serif', fontWeight: 600, fontSize: '0.86rem',
-    color: '#fff', textDecoration: 'none', cursor: 'pointer',
-    background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: '999px',
+    minHeight: '44px', padding: '10px 16px', flex: 1,
+    fontFamily: 'General Sans, sans-serif', fontWeight: 600, fontSize: '0.88rem',
+    color: '#fff', cursor: 'pointer', borderRadius: '999px',
+    background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.18)',
   };
-  const item = (name: 'Phantom' | 'Solflare', installed: boolean, icon: React.ReactNode, url: string) => installed ? (
-    <button key={name} type="button" style={{ ...base, background: name === 'Phantom' ? 'rgba(153,69,255,0.16)' : base.background }}
-      onClick={() => { track('desktop_wallet_click', { wallet: name.toLowerCase(), installed: true }); onConnect(); }}>
-      {icon}Connect {name}
+  const btn = (w: 'phantom' | 'solflare', label: string, installed: boolean, icon: React.ReactNode) => (
+    <button key={w} type="button"
+      style={{ ...base, background: w === 'phantom' ? 'rgba(153,69,255,0.18)' : base.background, border: w === 'phantom' ? '1px solid rgba(171,159,242,0.45)' : base.border }}
+      onClick={() => { track('desktop_wallet_click', { wallet: w, installed }); onConnect(w); }}>
+      {icon}Open {label}
     </button>
-  ) : (
-    <a key={name} href={url} target="_blank" rel="noopener noreferrer" style={base}
-      onClick={() => track('desktop_wallet_click', { wallet: name.toLowerCase(), installed: false })}>
-      {icon}Get {name}
-    </a>
   );
   return (
     <div style={{ width: '100%', maxWidth: '360px', marginBottom: '12px' }}>
       <div style={{ display: 'flex', gap: '8px' }}>
-        {item('Phantom', hasPhantom, <GhostIcon />, 'https://phantom.com/download')}
-        {item('Solflare', hasSolflare, <FlareIcon />, 'https://solflare.com/download')}
+        {btn('phantom', 'Phantom', hasPhantom, <GhostIcon />)}
+        {btn('solflare', 'Solflare', hasSolflare, <FlareIcon />)}
       </div>
       {!hasPhantom && !hasSolflare && (
-        <p style={{ margin: '6px 0 0', fontSize: '0.74rem', color: 'rgba(255,255,255,0.45)', textAlign: 'center' }}>
-          No wallet yet? Install one, then come back. Or check any wallet below without connecting.
+        <p style={{ margin: '6px 0 0', fontSize: '0.74rem', color: 'rgba(255,255,255,0.55)', textAlign: 'center' }}>
+          No wallet extension yet?{' '}
+          <a href="https://phantom.com/download" target="_blank" rel="noopener noreferrer" style={{ color: '#14F195' }}>Get Phantom</a>, or check any wallet below without connecting.
         </p>
       )}
     </div>
