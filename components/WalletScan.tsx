@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppKitAccount } from '@reown/appkit/react';
+import { takeIntent } from '@/lib/intent';
 import { PublicKey } from '@solana/web3.js';
 import FunMode from './FunMode';
 import ProMode from './ProMode';
@@ -16,6 +17,20 @@ type SweptResult = { closed: number; netSol: number; skipped: number };
 export default function WalletScan() {
   const { address, isConnected } = useAppKitAccount();
   const [mode, setMode] = useState<Mode>('fun');
+  // Kwam de bezoeker via de checker ("sweep it all")? Dan meteen de juiste modus en, in
+  // Fun Mode, direct het bevestigingsscherm: één klik minder tot ondertekenen.
+  const [autoOpen, setAutoOpen] = useState(false);
+  const intentTaken = useRef(false);
+  useEffect(() => {
+    if (!isConnected || intentTaken.current) return;
+    intentTaken.current = true;
+    const intent = takeIntent();
+    if (!intent) return;
+    // Eenmalig na verbinden, uit sessionStorage (extern systeem): bewust in een effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (intent.mode === 'pro') setMode('pro');
+    else setAutoOpen(true);
+  }, [isConnected]);
   const [status, setStatus] = useState<Status>('idle');
   const [emptyCount, setEmptyCount] = useState(0);
   const [reclaimSol, setReclaimSol] = useState(0);
@@ -157,6 +172,7 @@ export default function WalletScan() {
           swept={swept}
           onSwept={onSwept}
           onRescanned={applyScan}
+          autoOpen={autoOpen}
         />
       )}
     </div>
@@ -164,8 +180,9 @@ export default function WalletScan() {
 }
 
 function FunModeView({
-  status, emptyCount, reclaimSol, closable, rescan, swept, onSwept, onRescanned,
+  status, emptyCount, reclaimSol, closable, rescan, swept, onSwept, onRescanned, autoOpen,
 }: {
+  autoOpen?: boolean;
   status: Status; emptyCount: number; reclaimSol: number; closable: ClosableAccount[];
   rescan: () => void; swept: SweptResult | null; onSwept: (r: SweptResult) => void;
   onRescanned: (accounts: ClosableAccount[]) => void;
@@ -221,7 +238,7 @@ function FunModeView({
               {pendingFees} with pending Token-2022 fees — harvested first
             </p>
           )}
-          {emptyCount > 0 && <FunMode initialAccounts={closable} onSwept={onSwept} onRescanned={onRescanned} />}
+          {emptyCount > 0 && <FunMode initialAccounts={closable} onSwept={onSwept} onRescanned={onRescanned} autoOpen={autoOpen} />}
         </>
       )}
     </>

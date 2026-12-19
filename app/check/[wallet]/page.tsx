@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import InnerLayout from '@/components/InnerLayout';
 import ShareButtons from '@/components/ShareButtons';
+import WalletPreview from '@/components/WalletPreview';
+import WalletScan from '@/components/WalletScan';
 import { parseWallet, summarizeWallet, shortWallet, type WalletSummary } from '@/lib/serverScan';
 
 export const revalidate = 600;
@@ -64,12 +66,18 @@ export default async function CheckPage({ params }: Props) {
           </>
         )}
 
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginTop: 28 }}>
-          <Link href="/" style={cta}>Check your own wallet</Link>
+        {/* Eigen wallet checken zonder deze pagina te verlaten: kortste pad naar een sweep. */}
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 28, textAlign: 'left' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            {/* Na verbinden verschijnt hier de sweep-kaart; geen omweg via de homepage. */}
+            <WalletScan />
+            <WalletPreview />
+          </div>
         </div>
+        <p style={{ marginTop: 14 }}><Link href="/" style={{ color: '#14F195' }}>How SolanaSweeper works</Link></p>
         {s && <ShareButtons wallet={s.wallet} netSol={s.netSol} deadCount={s.deadCount} />}
         <p style={{ ...p, fontSize: '0.8rem', marginTop: 28, color: 'rgba(255,255,255,0.4)' }}>
-          Read-only check from public on-chain data. Sweeping happens on the homepage, in your own wallet, and you sign every transaction.
+          Read-only check from public on-chain data. To sweep, connect your own wallet: you see every item and sign every transaction yourself.
         </p>
       </main>
     </InnerLayout>
@@ -78,7 +86,3 @@ export default async function CheckPage({ params }: Props) {
 
 const h1: React.CSSProperties = { fontFamily: 'General Sans, sans-serif', fontSize: '1.7rem', fontWeight: 700, margin: '0 0 8px' };
 const p: React.CSSProperties = { color: 'rgba(255,255,255,0.7)', lineHeight: 1.6, margin: '0 0 8px' };
-const cta: React.CSSProperties = {
-  background: 'linear-gradient(135deg, #14F195 0%, #9945FF 140%)', color: '#05140d', fontWeight: 700,
-  borderRadius: 999, padding: '12px 24px', textDecoration: 'none',
-};
