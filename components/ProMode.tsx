@@ -602,7 +602,13 @@ export default function ProMode() {
         <Section title={`Swap to SOL · ${swap.length}`} sub="Sold via Jupiter — value preserved.">
           {swap.map((h) => (
             <Row key={key(h)} h={h} checked={swapSel.has(key(h))} onToggle={() => toggle(swapSel, key(h), setSwapSel)}
-              right={`~${lamportsToSol(valuations.get(h.mint.toBase58())?.outLamports ?? 0).toFixed(4)} SOL`} />
+              right={(() => {
+                const out = valuations.get(h.mint.toBase58())?.outLamports;
+                // Geen quote (Jupiter onbereikbaar of geen route): niet "~0 SOL" tonen, dat
+                // leest als waardeloos. De swap wordt bij het bouwen overgeslagen als er dan
+                // nog steeds geen route is.
+                return out ? `~${lamportsToSol(out).toFixed(4)} SOL` : 'value unknown';
+              })()} />
           ))}
         </Section>
       )}

@@ -10,7 +10,7 @@ import {
   createHarvestWithheldTokensToMintInstruction,
   TOKEN_2022_PROGRAM_ID,
 } from '@solana/spl-token';
-import { hasValue, type TokenHolding, type Valuation } from './classify';
+import { hasValue, NEVER_BURN_MINTS, type TokenHolding, type Valuation } from './classify';
 import { FEE_BPS } from './funMode';
 import { addFeeInstructions } from './fees';
 
@@ -49,6 +49,10 @@ export function filterBurnSafe(
     if (h.frozen) { rejected.push({ holding: h, reason: 'Account is frozen — the token program blocks burning.' }); continue; }
     if (h.closeLocked) { rejected.push({ holding: h, reason: 'Another address controls closing this account, so its rent cannot be reclaimed.' }); continue; }
     if (h.amountRaw === '0') { rejected.push({ holding: h, reason: 'Account is already empty — nothing to burn.' }); continue; }
+    if (NEVER_BURN_MINTS.has(h.mint.toBase58())) {
+      rejected.push({ holding: h, reason: 'Stablecoins and wrapped SOL are never burned.' });
+      continue;
+    }
     const v = valuations.get(h.mint.toBase58());
     if (!h.isNft && hasValue(v)) {
       // Fungible token met route/prijs → NOOIT burnen
