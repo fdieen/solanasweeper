@@ -1,5 +1,7 @@
 import InnerLayout from '@/components/InnerLayout';
 import WalletScan from '@/components/WalletScan';
+import ConnectWalletButton from '@/components/ConnectWalletButton';
+import OpenInWalletButtons from '@/components/OpenInWalletButtons';
 import WalletPreview from '@/components/WalletPreview';
 import type { LocaleCopy } from '@/lib/locales';
 
@@ -25,8 +27,10 @@ export default function LocaleLanding({ c }: { c: LocaleCopy }) {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '28px 0 8px' }}>
-          <p style={{ color: '#14F195', fontWeight: 600, margin: '0 0 4px' }}>{c.checkerHint}</p>
+          <OpenInWalletButtons />
+          <ConnectWalletButton />
           <WalletScan />
+          <p style={{ color: '#14F195', fontWeight: 600, margin: '18px 0 4px' }}>{c.checkerHint}</p>
           <WalletPreview />
         </div>
 

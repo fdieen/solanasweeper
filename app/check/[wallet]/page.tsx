@@ -4,6 +4,8 @@ import InnerLayout from '@/components/InnerLayout';
 import ShareButtons from '@/components/ShareButtons';
 import WalletPreview from '@/components/WalletPreview';
 import WalletScan from '@/components/WalletScan';
+import ConnectWalletButton from '@/components/ConnectWalletButton';
+import OpenInWalletButtons from '@/components/OpenInWalletButtons';
 import { parseWallet, summarizeWallet, shortWallet, type WalletSummary } from '@/lib/serverScan';
 
 export const revalidate = 600;
@@ -70,7 +72,10 @@ export default async function CheckPage({ params }: Props) {
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 28, textAlign: 'left' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             {/* Na verbinden verschijnt hier de sweep-kaart; geen omweg via de homepage. */}
+            <OpenInWalletButtons />
+            <ConnectWalletButton />
             <WalletScan />
+            <div style={{ height: 14 }} />
             <WalletPreview />
           </div>
         </div>

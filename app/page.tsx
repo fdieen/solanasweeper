@@ -199,7 +199,7 @@ export default function Home() {
 
             {/* Rechts: actie-kolom */}
             <div className="hero-action">
-              {/* Alleen mobiel zonder wallet-provider: opent deze pagina (incl. ?ref=) in
+              {/* Mobiel zonder wallet-provider: deeplinks naar de in-app browser. Desktop: Connect/Get Phantom en Solflare.
                   de in-app browser van Phantom/Solflare. Rendert null in alle andere gevallen. */}
               <OpenInWalletButtons />
               <ConnectWalletButton />
