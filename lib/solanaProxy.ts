@@ -43,6 +43,23 @@ export async function freshBlockhash(connection: Connection) {
   return connection.getLatestBlockhash('confirmed');
 }
 
+/**
+ * Verstuur een getekende transactie. Eerst met preflight (de node simuleert en geeft een
+ * leesbare fout). Antwoordt de node "Blockhash not found", dan loopt die node achter op
+ * degene die de blockhash gaf (Helius verdeelt over meerdere nodes): de tx is dan niet
+ * fout, dus opnieuw versturen zonder preflight. Wij simuleren zelf al vooraf (preflight()
+ * in lib/sweep), en een echt verlopen blockhash eindigt gewoon als niet-bevestigd.
+ */
+export async function sendSigned(connection: Connection, raw: Buffer | Uint8Array): Promise<string> {
+  try {
+    return await connection.sendRawTransaction(raw, { skipPreflight: false, preflightCommitment: 'confirmed', maxRetries: 3 });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e ?? '');
+    if (!/blockhash not found/i.test(msg)) throw e;
+    return connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 5 });
+  }
+}
+
 /** True als transacties met deze lastValidBlockHeight niet meer kunnen landen. */
 export async function blockhashExpired(connection: Connection, lastValidBlockHeight: number): Promise<boolean> {
   try {
