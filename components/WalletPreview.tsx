@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppKit } from '@reown/appkit/react';
 import { PublicKey } from '@solana/web3.js';
 import { getProxyConnection, scanClosable } from '@/lib/solanaProxy';
-import { summarize, lamportsToSol } from '@/lib/funMode';
+import { summarize, lamportsToSol, describeAccounts } from '@/lib/funMode';
 import { scanHoldings, valuateAll } from '@/lib/holdings';
 import { classifyHoldings } from '@/lib/classify';
 import { isPreselectableDust, usdValueOf } from '@/lib/proMode';
@@ -24,7 +24,7 @@ import { track } from '@/lib/analytics';
 
 type Status = 'idle' | 'scanning' | 'done' | 'error';
 type Dust = { count: number; usd: number; sol: number };
-type Result = { emptyCount: number; grossSol: number; netSol: number; dust?: Dust | null };
+type Result = { emptyCount: number; label: string; grossSol: number; netSol: number; dust?: Dust | null };
 
 // Hoogstens zoveel verschillende tokens waarderen in de preview (Jupiter-calls beperken).
 const MAX_DUST_MINTS = 40;
@@ -82,6 +82,7 @@ export default function WalletPreview() {
       const sum = summarize(found);
       const res: Result = {
         emptyCount: sum.count,
+        label: describeAccounts(found),
         grossSol: lamportsToSol(sum.grossLamports),
         netSol: lamportsToSol(sum.netLamports),
       };
@@ -161,7 +162,7 @@ export default function WalletPreview() {
         no connect needed
       </div>
       <p style={{ margin: '0 0 12px', fontSize: '0.76rem', color: 'rgba(255,255,255,0.6)' }}>
-        See the SOL locked in empty accounts and what your dust is worth.
+        See the SOL locked in your token accounts and what your dust is worth.
       </p>
 
       <form
@@ -222,7 +223,7 @@ export default function WalletPreview() {
         if (nothing) {
           return (
             <p style={{ margin: '14px 0 0', fontSize: '0.9rem', color: 'rgba(255,255,255,0.7)' }}>
-              This wallet is already clean: no empty accounts and no dust to sell.
+              This wallet is already clean: no empty accounts, no surplus rent and no dust to sell.
             </p>
           );
         }
@@ -235,8 +236,8 @@ export default function WalletPreview() {
               <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>SOL</span>
               <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.45)' }}>you could get back</span>
             </div>
-            <Line label={`${result.emptyCount} empty account${result.emptyCount === 1 ? '' : 's'} to close`}
-              value={`${result.netSol.toFixed(4)} SOL`} note="after 10% fee" />
+            {result.emptyCount > 0 && <Line label={result.label}
+              value={`${result.netSol.toFixed(4)} SOL`} note="after 10% fee" />}
             {dust === undefined && <Line label="Dust" value="checking value…" />}
             {dust && dust.count > 0 && (
               <Line label={`${dust.count} dust token${dust.count === 1 ? '' : 's'} (${dust.usd < 0.01 ? "<$0.01" : "~$" + dust.usd.toFixed(2)}) to sell`}

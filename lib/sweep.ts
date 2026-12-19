@@ -28,6 +28,7 @@ import {
   Transaction,
   VersionedTransaction,
   ComputeBudgetProgram,
+  TransactionInstruction,
   LAMPORTS_PER_SOL,
   type Blockhash,
 } from '@solana/web3.js';
@@ -42,7 +43,7 @@ import {
 } from '@solana/spl-token';
 import { addFeeInstructions } from './fees';
 import { FEE_BPS } from './pricing';
-import { CLOSE_FEE_ENABLED, rawHasForeignCloseAuthority } from './funMode';
+import { CLOSE_FEE_ENABLED, MIN_EXCESS_LAMPORTS, TOKEN_ACCOUNT_SIZE, rawHasForeignCloseAuthority } from './funMode';
 
 /* ── Config ── */
 const MIN_WALLET_RESERVE = 1_000_000; // ~0.001 SOL, gelijk aan MIN_SOL_FOR_CLOSE
@@ -57,6 +58,8 @@ export interface CloseableAccount {
   programId: PublicKey;
   needsHarvest: boolean; // Token-2022 met withheld fees > 0
   rentLamports: number;
+  /** Niet sluiten: alleen het rent-surplus opnemen (WithdrawExcessLamports). rentLamports = surplus. */
+  excessOnly?: boolean;
 }
 
 export type SkipReason =
@@ -90,12 +93,26 @@ export async function scanCloseableAccounts(
 
   const closeable: CloseableAccount[] = [];
   const skipped: SkippedAccount[] = [];
+  let rentMin: number | null = null;
+  try { rentMin = await connection.getMinimumBalanceForRentExemption(TOKEN_ACCOUNT_SIZE); } catch { rentMin = null; }
 
   for (const { pubkey, account } of [...legacy.value, ...t22.value]) {
     const data = AccountLayout.decode(account.data);
     const isT22 = account.owner.equals(TOKEN_2022_PROGRAM_ID);
 
-    if (data.amount !== BigInt(0)) { skipped.push({ address: pubkey, reason: 'not_empty' }); continue; }
+    if (data.amount !== BigInt(0)) {
+      // Account dat de gebruiker houdt: alleen het rent-surplus opnemen, als dat er is.
+      const surplus = rentMin == null ? 0 : account.lamports - rentMin;
+      if (!isT22 && rentMin != null && data.isNativeOption === 0 && data.state !== 2 && surplus >= MIN_EXCESS_LAMPORTS) {
+        closeable.push({
+          address: pubkey, mint: new PublicKey(data.mint), programId: account.owner,
+          needsHarvest: false, rentLamports: surplus, excessOnly: true,
+        });
+      } else {
+        skipped.push({ address: pubkey, reason: 'not_empty' });
+      }
+      continue;
+    }
     // Bevroren + leeg is bij het klassieke Token-programma gewoon sluitbaar (on-chain
     // getoetst). Voor Token-2022 niet geverifieerd → daar blijven we voorzichtig.
     if (data.state === 2 && isT22) { skipped.push({ address: pubkey, reason: 'frozen' }); continue; }
@@ -128,13 +145,43 @@ export async function refreshBatch(
   batch: CloseableAccount[],
 ): Promise<CloseableAccount[]> {
   const infos = await connection.getMultipleAccountsInfo(batch.map((a) => a.address), 'processed');
-  return batch.filter((a, i) => {
+  const needsMin = batch.some((a) => a.excessOnly);
+  const rentMin = needsMin ? await connection.getMinimumBalanceForRentExemption(TOKEN_ACCOUNT_SIZE) : 0;
+  const out: CloseableAccount[] = [];
+  batch.forEach((a, i) => {
     const info = infos[i];
-    if (!info || info.data.length === 0) return false; // al gesloten
-    if (!info.owner.equals(a.programId)) return false; // verkeerd programma
+    if (!info || info.data.length === 0) return; // al gesloten
+    if (!info.owner.equals(a.programId)) return; // verkeerd programma
     const data = AccountLayout.decode(info.data);
-    if (rawHasForeignCloseAuthority(data)) return false; // authority intussen gewijzigd
-    return data.amount === BigInt(0);
+    if (a.excessOnly) {
+      // Surplus opnieuw berekenen op de verse stand; te klein geworden → overslaan.
+      const surplus = info.lamports - rentMin;
+      if (data.state === 2 || data.isNativeOption !== 0 || surplus < MIN_EXCESS_LAMPORTS) return;
+      out.push({ ...a, rentLamports: surplus });
+      return;
+    }
+    if (rawHasForeignCloseAuthority(data)) return; // authority intussen gewijzigd
+    if (data.amount === BigInt(0)) out.push(a);
+  });
+  return out;
+}
+
+/**
+ * SPL Token WithdrawExcessLamports (discriminator 38, sinds p-token op mainnet):
+ * verplaatst lamports boven het rent-minimum naar destination. Tokens en account blijven.
+ * Accounts: source (w), destination (w), authority (signer) = de owner.
+ */
+export function withdrawExcessLamportsInstruction(
+  source: PublicKey, owner: PublicKey, programId: PublicKey,
+): TransactionInstruction {
+  return new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: source, isSigner: false, isWritable: true },
+      { pubkey: owner, isSigner: false, isWritable: true },
+      { pubkey: owner, isSigner: true, isWritable: false },
+    ],
+    data: Buffer.from([38]),
   });
 }
 
@@ -172,9 +219,12 @@ export function buildSweepTransaction(params: {
     );
   }
 
-  // closeAccount: rent gaat naar de owner zelf
+  // closeAccount: rent gaat naar de owner zelf. Accounts die de gebruiker houdt: alleen
+  // het surplus opnemen, het account en de tokens blijven staan.
   for (const a of batch) {
-    tx.add(createCloseAccountInstruction(a.address, owner, owner, [], a.programId));
+    tx.add(a.excessOnly
+      ? withdrawExcessLamportsInstruction(a.address, owner, a.programId)
+      : createCloseAccountInstruction(a.address, owner, owner, [], a.programId));
   }
 
   // Fee over de teruggewonnen rent van DEZE batch. addFeeInstructions splitst bij een

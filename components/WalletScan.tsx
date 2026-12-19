@@ -7,7 +7,7 @@ import FunMode from './FunMode';
 import ProMode from './ProMode';
 import { getProxyConnection, scanClosable } from '@/lib/solanaProxy';
 import { track } from '@/lib/analytics';
-import { summarize, lamportsToSol, type ClosableAccount } from '@/lib/funMode';
+import { summarize, lamportsToSol, describeAccounts, type ClosableAccount } from '@/lib/funMode';
 
 type Status = 'idle' | 'scanning' | 'done' | 'error';
 type Mode = 'fun' | 'pro';
@@ -203,8 +203,8 @@ function FunModeView({
           </div>
           <p style={{ margin: 0, fontSize: '0.85rem', color: 'rgba(255,255,255,0.55)' }}>
             {emptyCount === 0
-              ? 'No empty token accounts found — your wallet is clean!'
-              : `${emptyCount} empty token account${emptyCount === 1 ? '' : 's'} can be closed.`}
+              ? 'Nothing to reclaim: no empty accounts and no surplus rent. Your wallet is clean!'
+              : `${describeAccounts(closable)}.`}
           </p>
           {/* Token-2022 accounts met openstaande withheld fees: sluitbaar, maar alleen
               nadat de sweep er een harvest-instructie vóór zet. Vroeger vielen ze uit

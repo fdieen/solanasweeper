@@ -1,5 +1,5 @@
 import { Connection, PublicKey } from '@solana/web3.js';
-import { filterClosable, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, type ClosableAccount } from './funMode';
+import { filterClosable, filterExcess, TOKEN_ACCOUNT_SIZE, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, type ClosableAccount } from './funMode';
 
 /**
  * Connection die via onze beveiligde /api/rpc proxy praat (Helius achter de key).
@@ -27,9 +27,18 @@ export async function scanClosable(
   } catch {
     // Token-2022 niet beschikbaar — negeren
   }
+  // Surplus rent op accounts die de gebruiker houdt (sinds de rent-verlaging, SIMD-0437).
+  let excess: ClosableAccount[] = [];
+  try {
+    const rentMin = await connection.getMinimumBalanceForRentExemption(TOKEN_ACCOUNT_SIZE);
+    excess = filterExcess(spl.value as never, rentMin);
+  } catch {
+    // geen rent-minimum → alleen lege accounts tonen
+  }
   return [
     ...filterClosable(spl.value as never, TOKEN_PROGRAM_ID),
     ...filterClosable(t22Value as never, TOKEN_2022_PROGRAM_ID),
+    ...excess,
   ];
 }
 
