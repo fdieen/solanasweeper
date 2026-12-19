@@ -22,6 +22,16 @@ import { splitFee } from '@/lib/fees';
 import { formatSol } from '@/lib/pricing';
 import { lowGasNotice } from '@/lib/messages';
 import { track, trackSweepFailure } from '@/lib/analytics';
+import { SPONSOR_ENABLED, SPONSOR_REIMBURSE_LAMPORTS } from '@/lib/sponsor';
+import { submitSponsored } from '@/lib/sponsorClient';
+
+/** Zelfde batchgrootte als de planner (lib/sweep.ts): voor de schatting in het bevestigingsscherm. */
+const CLOSES_PER_TX_ESTIMATE = 17;
+
+/** Geschatte voorgeschoten netwerkfee: één terugbetaling per transactie (batch). */
+function sponsorFeeEstimate(accounts: number): number {
+  return SPONSOR_REIMBURSE_LAMPORTS * Math.max(1, Math.ceil(accounts / CLOSES_PER_TX_ESTIMATE));
+}
 
 type SolanaSigner = {
   signTransaction?: (tx: Transaction) => Promise<Transaction>;
@@ -79,16 +89,20 @@ export default function FunMode({
 
   const hasWork = (initialAccounts ?? []).length > 0; // FunMode mount alleen met werk, maar borg het toch
   const lowGas = balance != null && balance < MIN_SOL_FOR_CLOSE;
-  const blockedByGas = hasWork && lowGas; // amber + disabled alléén als er iets te vegen valt
+  // Te weinig SOL? Met sponsoring schiet de fee-wallet de netwerkfee voor (lib/sponsor.ts).
+  const sponsorable = SPONSOR_ENABLED && lowGas && parseFeeWallet() !== null;
+  const blockedByGas = hasWork && lowGas && !sponsorable; // amber + disabled alléén als er iets te vegen valt
 
   // Funnel: één keer per adres melden dat de sweep geblokkeerd is door te weinig SOL.
   // Dust-wallets hebben vaak bijna geen SOL; dit laat zien hoeveel bezoekers daarop stranden.
   const gasBlockLogged = useRef<string | null>(null);
   useEffect(() => {
-    if (!blockedByGas || !address || gasBlockLogged.current === address) return;
+    if (!(hasWork && lowGas) || !address || gasBlockLogged.current === address) return;
     gasBlockLogged.current = address;
-    track('sweep_blocked_low_sol', { mode: 'fun', accounts: (initialAccounts ?? []).length });
-  }, [blockedByGas, address, initialAccounts]);
+    track(sponsorable ? 'sweep_sponsor_eligible' : 'sweep_blocked_low_sol', {
+      mode: 'fun', accounts: (initialAccounts ?? []).length,
+    });
+  }, [hasWork, lowGas, sponsorable, address, initialAccounts]);
 
   if (!isConnected) return null;
 
@@ -151,7 +165,8 @@ export default function FunMode({
       // de wallet te openen. Stuurt NIETS naar Phantom als de balance te laag is.
       const bal = await conn.getBalance(owner);
       setBalance({ addr: address, lamports: bal });
-      if (bal < MIN_SOL_FOR_CLOSE) { setPhase('idle'); return; }
+      const sponsored = bal < MIN_SOL_FOR_CLOSE && SPONSOR_ENABLED && parseFeeWallet() !== null;
+      if (bal < MIN_SOL_FOR_CLOSE && !sponsored) { setPhase('idle'); return; }
 
       // Plannen: verse scan → chunken → per batch herbevestigen → preflight met
       // split-retry. Alles vóór het tekenen, zodat één signAllTransactions volstaat.
@@ -159,7 +174,10 @@ export default function FunMode({
       const { blockhash: planHash } = await conn.getLatestBlockhash('confirmed');
       const {
         transactions, batches, skipped: planSkipped, errors: planErrors, errorDetails: planErrorDetails,
-      } = await planSweep({ connection: conn, owner, feeWallet, blockhash: planHash, referrer });
+      } = await planSweep({
+        connection: conn, owner, feeWallet, blockhash: planHash, referrer,
+        sponsor: sponsored ? feeWallet : null,
+      });
 
       // Wat de planner afwees, per reden geteld (al gesloten, niet leeg, frozen, preflight).
       logSkipsByReason(
@@ -214,12 +232,32 @@ export default function FunMode({
       //    simuleren (met ónze blockhash, anders dan simulateTransaction).
       let closed = 0;
       let reclaimed = 0;
+      let reimbursed = 0; // voorgeschoten netwerkfee die naar de sponsor terugging
       // Accounts die de planner al afwees (al gesloten, niet leeg, frozen, preflight)
       // tellen mee in de skipped-melding, naast batches die alsnog on-chain falen.
       let skipped = planSkipped.length;
       let sendError = '';
       const sent: { i: number; sig: string }[] = [];
-      for (let i = 0; i < signed.length; i++) {
+      if (sponsored) {
+        // Gesponsord: de server tekent als feePayer mee en verstuurt (app/api/sponsor).
+        track('sweep_sponsored', { mode: 'fun', transactions: signed.length });
+        const results = await submitSponsored(signed);
+        results.forEach((r, i) => {
+          if ('signature' in r) {
+            sent.push({ i, sig: r.signature });
+            return;
+          }
+          const planned = batches[i].length;
+          skipped += planned;
+          const message = 'This batch could not be sent. Nothing was taken from your wallet. Please try again.';
+          sendError ||= message;
+          logSweepEvent({
+            wallet: address, mode: 'fun', phase: 'send', outcome: 'error',
+            errorCode: `sponsor_${r.error}`.slice(0, 40), message,
+            accountsPlanned: planned, accountsDone: 0,
+          });
+        });
+      } else for (let i = 0; i < signed.length; i++) {
         const planned = batches[i].length;
         try {
           const sig = await conn.sendRawTransaction(signed[i].serialize(), {
@@ -250,6 +288,7 @@ export default function FunMode({
             signature: sig, accountsPlanned: planned, accountsDone: planned,
           });
           closed += planned;
+          if (sponsored) reimbursed += SPONSOR_REIMBURSE_LAMPORTS;
           const batchGross = batches[i].reduce((s, a) => s + a.rentLamports, 0);
           reclaimed += batchGross;
           // Referral-payout registreren (fire-and-forget) voor deze bevestigde batch.
@@ -269,7 +308,7 @@ export default function FunMode({
         }
       });
 
-      const netLamports = reclaimed - Math.floor((reclaimed * FEE_BPS) / 10_000);
+      const netLamports = reclaimed - Math.floor((reclaimed * FEE_BPS) / 10_000) - reimbursed;
       const sweptResult = { closed, netSol: lamportsToSol(netLamports), skipped };
       setResult(sweptResult);
       // Preflight-reden meegeven zodat "3 skipped" niet zonder uitleg blijft staan.
@@ -365,8 +404,25 @@ export default function FunMode({
                 {' '}goes to your referrer {shortAddress(referrer.toBase58())}, paid in this transaction.
               </p>
             )}
+            {sponsorable && (
+              <>
+                <Row
+                  label="Network fee (we front it)"
+                  value={`− ${lamportsToSol(sponsorFeeEstimate(summary.count)).toFixed(5)} SOL`}
+                  dim
+                />
+                <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: 'rgba(255,255,255,0.5)', lineHeight: 1.4 }}>
+                  Your wallet has no SOL for the network fee, so SolanaSweeper pays it and takes it
+                  back from the reclaimed rent in the same transaction.
+                </p>
+              </>
+            )}
             <div style={{ height: '1px', background: 'rgba(255,255,255,0.1)', margin: '12px 0' }} />
-            <Row label="You receive" value={`${lamportsToSol(summary.netLamports).toFixed(4)} SOL`} highlight />
+            <Row
+              label="You receive"
+              value={`${lamportsToSol(summary.netLamports - (sponsorable ? sponsorFeeEstimate(summary.count) : 0)).toFixed(4)} SOL`}
+              highlight
+            />
 
             <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
               <button onClick={() => setPhase('idle')} style={ghostBtn}>Cancel</button>

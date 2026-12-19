@@ -41,6 +41,7 @@ import {
 } from '@solana/spl-token';
 import { addFeeInstructions } from './fees';
 import { FEE_BPS } from './pricing';
+import { addSponsorReimbursement } from './sponsor';
 import { CLOSE_FEE_ENABLED, rawHasForeignCloseAuthority } from './funMode';
 
 /* ── Config ── */
@@ -146,11 +147,15 @@ export function buildSweepTransaction(params: {
   referrer?: PublicKey | null;
   feeBps?: number;
   computeUnitPrice?: number;
+  /** Gesponsord: deze wallet betaalt de netwerkfee en krijgt die terug uit de rent. */
+  sponsor?: PublicKey | null;
 }): Transaction {
   const {
     owner, batch, feeWallet, blockhash,
-    referrer = null, feeBps = FEE_BPS, computeUnitPrice = 0,
+    referrer = null, feeBps = FEE_BPS, sponsor = null,
   } = params;
+  // Geen priority fee bij sponsoring: die zou de sponsor betalen (en /api/sponsor weigert 'm).
+  const computeUnitPrice = sponsor ? 0 : (params.computeUnitPrice ?? 0);
 
   const tx = new Transaction();
   tx.add(ComputeBudgetProgram.setComputeUnitLimit({ units: 6_000 * batch.length + 20_000 }));
@@ -185,7 +190,9 @@ export function buildSweepTransaction(params: {
     addFeeInstructions(tx, owner, feeWallet, batchFee, referrer);
   }
 
-  tx.feePayer = owner;
+  if (sponsor) addSponsorReimbursement(tx, owner, sponsor);
+
+  tx.feePayer = sponsor ?? owner;
   tx.recentBlockhash = blockhash;
   return tx;
 }
@@ -265,7 +272,14 @@ export async function preflight(
   connection: Connection,
   owner: PublicKey,
   tx: Transaction,
+  opts: { sponsored?: boolean } = {},
 ): Promise<void> {
+  // Gesponsord: de eigenaar hoeft vooraf geen SOL te hebben; de simulatie hieronder
+  // controleert of de rent de fee en de terugbetaling dekt.
+  if (opts.sponsored) {
+    await simulateOrThrow(connection, tx);
+    return;
+  }
   let balance: number;
   try {
     balance = await connection.getBalance(owner, 'processed');
@@ -284,6 +298,10 @@ export async function preflight(
     );
   }
 
+  await simulateOrThrow(connection, tx);
+}
+
+async function simulateOrThrow(connection: Connection, tx: Transaction): Promise<void> {
   let sim: Awaited<ReturnType<Connection['simulateTransaction']>>;
   try {
     sim = await connection.simulateTransaction(tx);
@@ -422,6 +440,7 @@ export async function planSweep(params: {
   blockhash: Blockhash;
   referrer?: PublicKey | null;
   computeUnitPrice?: number;
+  sponsor?: PublicKey | null;
 }): Promise<SweepPlan> {
   const { connection, ...rest } = params;
   const { closeable, skipped } = await scanCloseableAccounts(connection, params.owner);
@@ -443,10 +462,11 @@ export async function planFromAccounts(params: {
   computeUnitPrice?: number;
   /** Al bekende skips van de aanroeper; de planner vult aan. */
   skipped?: SkippedAccount[];
+  sponsor?: PublicKey | null;
 }): Promise<SweepPlan> {
   const {
     connection, owner, accounts, feeWallet, blockhash,
-    referrer = null, computeUnitPrice,
+    referrer = null, computeUnitPrice, sponsor = null,
   } = params;
   const skipped: SkippedAccount[] = [...(params.skipped ?? [])];
   const closeable = accounts;
@@ -463,11 +483,11 @@ export async function planFromAccounts(params: {
     }
 
     const tx = buildSweepTransaction({
-      owner, batch: fresh, feeWallet, blockhash, referrer, computeUnitPrice,
+      owner, batch: fresh, feeWallet, blockhash, referrer, computeUnitPrice, sponsor,
     });
 
     try {
-      await preflight(connection, owner, tx);
+      await preflight(connection, owner, tx, { sponsored: !!sponsor });
     } catch (e) {
       const pe = e as PreflightError;
       // Splitsen lost geen saldo- of RPC-probleem op: direct omhoog.
