@@ -3,6 +3,10 @@
 // in de client-bundle te trekken. Wijzig FEE_BPS → tx-fee, schema én UI-tekst volgen.
 export const FEE_BPS = 1000; // 10% in basispunten
 export const FEE_PERCENT = FEE_BPS / 100; // 10 — voor UI-tekst en structured data
+// Fee op dust-swaps (Pro Mode), geïnd door Jupiter via platformFeeBps. Jupiter swap/v1
+// accepteert maximaal 255 bps; daarboven faalt /swap met een 500.
+export const SWAP_FEE_BPS = 255;
+export const SWAP_FEE_PERCENT = SWAP_FEE_BPS / 100; // 2.55
 
 /**
  * SOL-bedrag voor de UI. Vier decimalen zolang het bedrag daar zichtbaar is

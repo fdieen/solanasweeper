@@ -29,6 +29,26 @@ export const MAX_BURNS_PER_TX_WITH_HARVEST = 5;
  */
 export const BURN_FEE_ENABLED: boolean = true;
 
+/**
+ * Pro Mode is voor dust. Een token vanaf deze waarde is een positie, geen restje: die
+ * vinken we niet vooraf aan, zodat niemand per ongeluk een echte positie verkoopt (en
+ * daar 10% over betaalt). De gebruiker kan hem zelf aanvinken.
+ */
+export const DUST_PRESELECT_MAX_USD = 10;
+
+/** USD-waarde van een holding volgens Jupiter Price V3, of null als de prijs onbekend is. */
+export function usdValueOf(h: TokenHolding, v: Valuation | undefined): number | null {
+  if (!v?.usdPrice) return null;
+  const amount = Number(h.amountRaw) / 10 ** h.decimals;
+  return Number.isFinite(amount) ? amount * v.usdPrice : null;
+}
+
+/** Alleen echte dust vooraf aanvinken: bekende waarde onder de grens. Onbekend = niet. */
+export function isPreselectableDust(h: TokenHolding, v: Valuation | undefined): boolean {
+  const usd = usdValueOf(h, v);
+  return usd != null && usd < DUST_PRESELECT_MAX_USD;
+}
+
 /** Geweigerd voor burn, met een UI-klare reden zodat de gebruiker per item ziet waarom. */
 export type BurnRejection = { holding: TokenHolding; reason: string };
 

@@ -14,7 +14,7 @@
  *   pagina rendert, zodat schema en zichtbare tekst niet uit elkaar kunnen lopen.
  * - Artikelen krijgen author + publisher als @id-referentie naar Organization.
  */
-import { FEE_PERCENT } from '@/lib/pricing';
+import { FEE_PERCENT, SWAP_FEE_PERCENT } from '@/lib/pricing';
 import { FAQS } from '@/lib/faq';
 import { GUIDE_ARTICLES, type GuideArticle } from '@/lib/guide';
 import { BLOG_ARTICLES, type BlogArticle } from '@/lib/blog';
@@ -115,7 +115,7 @@ export function HomeSchema() {
           price: '0',
           priceCurrency: 'USD',
           description: `Free to use: nothing up front, no subscription, and no charge if nothing is reclaimed.`,
-          feesAndCommissionsSpecification: `SolanaSweeper charges a ${FEE_PERCENT}% platform fee on the rent reclaimed by a successful sweep, deducted from the SOL that is returned (you keep ${100 - FEE_PERCENT}%).`,
+          feesAndCommissionsSpecification: `SolanaSweeper charges a ${FEE_PERCENT}% platform fee on the rent reclaimed by a successful sweep, deducted from the SOL that is returned (you keep ${100 - FEE_PERCENT}%). Dust sold through Jupiter in Pro Mode carries a ${SWAP_FEE_PERCENT}% fee instead.`,
         },
       }}
     />
