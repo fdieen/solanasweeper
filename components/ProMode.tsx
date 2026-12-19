@@ -8,6 +8,7 @@ import { getProxyConnection, pollConfirm, pollConfirmMany, freshBlockhash, block
 import { scanHoldings, valuateAll } from '@/lib/holdings';
 import { classifyHoldings, type TokenHolding, type Valuation } from '@/lib/classify';
 import { lamportsToSol, FEE_BPS, MIN_SOL_FOR_CLOSE, MIN_SOL_FOR_SWAP } from '@/lib/funMode';
+import { SWAP_FEE_BPS } from '@/lib/pricing';
 import {
   planFromAccounts, humanizeSweepError, humanizeSendError, withErrorDetail, PreflightError,
   BLOCKHASH_EXPIRED_MESSAGE, type CloseableAccount, type SkipReason,
@@ -170,7 +171,9 @@ export default function ProMode() {
     const swapItems = swap.filter((h) => swapSel.has(key(h)));
     const swapOut = swapItems.reduce((s, h) => s + (valuations.get(h.mint.toBase58())?.outLamports ?? 0), 0);
     const gross = emptyRent + burnRent + swapOut;
-    const fee = Math.floor((gross * FEE_BPS) / 10_000);
+    // 10% op rent (eigen transfer), 2,55% op swap-opbrengst (Jupiter platformFee).
+    const fee = Math.floor(((emptyRent + burnRent) * FEE_BPS) / 10_000)
+      + Math.floor((swapOut * SWAP_FEE_BPS) / 10_000);
     // De referral-split zit alleen op de rent-fee (close + burn), niet op de Jupiter-swapfee:
     // die loopt via het Jupiter fee-account, buiten addFeeInstructions om.
     const rentFee = Math.floor(((emptyRent + burnRent) * FEE_BPS) / 10_000);
@@ -472,12 +475,15 @@ export default function ProMode() {
 
       // Opbrengst UITSLUITEND uit bevestigde transacties — nooit uit het plan. Zonder
       // bevestiging is er niets teruggewonnen en moet er 0.0000 SOL staan.
-      const grossLamports =
+      const rentLamports =
         closeRes.confirmed.reduce((sum, c) => sum + closeBuilt.batches[c.i].reduce((s, a) => s + a.rentLamports, 0), 0)
-        + burnRes.confirmed.reduce((sum, c) => sum + burnBuilt.batches[c.i].reduce((s, a) => s + a.lamports, 0), 0)
-        + swapRes.confirmed.reduce(
+        + burnRes.confirmed.reduce((sum, c) => sum + burnBuilt.batches[c.i].reduce((s, a) => s + a.lamports, 0), 0);
+      const swapLamports = swapRes.confirmed.reduce(
             (sum, c) => sum + (freshVals.get(swapHoldings[c.i].mint.toBase58())?.outLamports ?? 0), 0);
-      const netLamports = grossLamports - Math.floor((grossLamports * FEE_BPS) / 10_000);
+      const grossLamports = rentLamports + swapLamports;
+      const netLamports = grossLamports
+        - Math.floor((rentLamports * FEE_BPS) / 10_000)
+        - Math.floor((swapLamports * SWAP_FEE_BPS) / 10_000);
 
       // Alles wat níét is doorgegaan, met reden: planner-skips, burn-guard, mislukte txs.
       const details: SkipDetail[] = [
@@ -615,7 +621,7 @@ export default function ProMode() {
                 const v = valuations.get(h.mint.toBase58());
                 const usd = usdValueOf(h, v);
                 if (usd != null && usd >= DUST_PRESELECT_MAX_USD) {
-                  return `Worth about $${Math.round(usd).toLocaleString('en-US')}. This is not dust. Selling it here costs a ${FEE_BPS / 100}% fee.`;
+                  return `Worth about $${Math.round(usd).toLocaleString('en-US')}. This is not dust. Selling it here costs a ${SWAP_FEE_BPS / 100}% fee.`;
                 }
                 if (usd == null) return 'Value unknown, so not selected. Tick it only if you want to sell it.';
                 return undefined;
@@ -703,7 +709,7 @@ export default function ProMode() {
 
             <KV label={`Close ${totals.emptyCount} empty + swap ${totals.swapCount}`} />
             <KV label="Gross" value={`${totals.grossSol.toFixed(4)} SOL`} />
-            <KV label={`Fee (${FEE_BPS / 100}%)`} value={`− ${totals.feeSol.toFixed(4)} SOL`} dim />
+            <KV label={totals.swapCount > 0 ? `Fee (${FEE_BPS / 100}% rent, ${SWAP_FEE_BPS / 100}% swaps)` : `Fee (${FEE_BPS / 100}%)`} value={`− ${totals.feeSol.toFixed(4)} SOL`} dim />
             {referrer && splitFee(totals.rentFeeLamports, referrer).referrerLamports > 0 && (
               <p style={{ margin: '4px 0 0', fontSize: '0.76rem', color: 'rgba(20,241,149,0.85)', lineHeight: 1.4 }}>
                 Referral active — 25% of the fee on closed/burned accounts ({formatSol(lamportsToSol(splitFee(totals.rentFeeLamports, referrer).referrerLamports))} SOL)

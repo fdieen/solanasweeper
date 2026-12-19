@@ -5,7 +5,7 @@
  * Bewust zonder zware imports, zodat een client component dit kan gebruiken zonder
  * extra bundle-gewicht (net als lib/pricing).
  */
-import { FEE_PERCENT } from '@/lib/pricing';
+import { FEE_PERCENT, SWAP_FEE_PERCENT } from '@/lib/pricing';
 
 export type Faq = { q: string; a: string; link?: { text: string; href: string } };
 
@@ -81,6 +81,6 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'Why is your fee 10% when other tools charge 2%?',
-    a: `Because it is a percentage of a different number. A burner takes its cut of the rent, up to 0.002 SOL per account. We take ours of the rent plus the SOL your dust sold for, and that second number is usually the larger one. If your dust is genuinely worthless, Fun Mode gives you the same outcome as a burner and you can judge the fee against the amount the checker showed you before you connected.`,
+    a: `The 10% applies to reclaimed rent only, up to 0.002 SOL per account. When Pro Mode sells your dust, the fee on that sale is ${SWAP_FEE_PERCENT}%, collected by Jupiter inside the swap itself. A burner takes less of the rent but destroys the dust, so it returns nothing for it. If your dust is genuinely worthless, a 2% burner leaves you a little more; if it is worth something, selling it here usually leaves you more. The checker shows the amounts before you connect.`,
   },
 ];

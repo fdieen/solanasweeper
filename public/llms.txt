@@ -3,7 +3,7 @@
 > SolanaSweeper (solanasweeper.com) is a non-custodial Solana web app that closes empty SPL Token and Token-2022 accounts and returns the locked rent deposit to the owner's wallet. Accounts opened before September 2026 hold about 0.00204 SOL each; newer accounts hold less because of the SIMD-0437 rent reduction. Any address can be checked without connecting a wallet.
 
 Key facts:
-- Fee: 10% of the SOL reclaimed, deducted from the returned amount, paid as a plain SystemProgram transfer inside the same transaction the user signs. Nothing is charged if nothing is reclaimed.
+- Fee: 10% of the rent reclaimed, deducted from the returned amount, paid as a plain SystemProgram transfer inside the same transaction the user signs. Pro Mode dust sales carry a 2.55% fee, taken by Jupiter's platform fee inside the swap. Nothing is charged if nothing is reclaimed.
 - No smart contract of its own: it only builds instructions for Solana's SPL Token and Token-2022 programs (plus Jupiter swaps in Pro Mode).
 - Fun Mode: closes empty accounts and returns the rent.
 - Pro Mode: swaps leftover dust into SOL via Jupiter, then closes the accounts.

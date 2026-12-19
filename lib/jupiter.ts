@@ -1,3 +1,4 @@
+import { SWAP_FEE_BPS } from '@/lib/pricing';
 import { VersionedTransaction } from '@solana/web3.js';
 import type { Valuation } from './classify';
 
@@ -5,7 +6,7 @@ export const SOL_MINT = 'So11111111111111111111111111111111111111112';
 
 // 10% — Jupiter-docs noemen geen harde cap (uint16). LIVE bevestigen met een quote-test
 // vóór we erop vertrouwen; anders verlagen we deze constante.
-export const PLATFORM_FEE_BPS = 1000;
+export const PLATFORM_FEE_BPS = SWAP_FEE_BPS; // max 255 bij Jupiter swap/v1
 
 // Jupiter weigert een swap met platformFee zonder feeAccount ("feeAccount is required for
 // swap with platformFee"). Zonder geconfigureerd fee-account vragen we dus een quote
@@ -21,7 +22,7 @@ const QUOTE_URL = 'https://lite-api.jup.ag/swap/v1/quote';
 const SWAP_URL = 'https://lite-api.jup.ag/swap/v1/swap';
 const PRICE_URL = 'https://lite-api.jup.ag/price/v3';
 
-export type Quote = { outAmount: string; [k: string]: unknown };
+export type Quote = { outAmount: string; platformFee?: { amount?: string; feeBps?: number } | null; [k: string]: unknown };
 
 /** Uitkomst van een opvraag: `failed` = Jupiter gaf geen bruikbaar antwoord (netwerk, 5xx,
  *  429, 401/403/404) — dat is iets anders dan "geen route" of "geen prijs". */
@@ -80,7 +81,11 @@ export async function valuateMint(mint: string, amountRaw: string): Promise<Valu
     hasRoute: quote.value != null,
     hasPrice: price.value != null,
     inTokenList: false,
-    outLamports: quote.value ? Number(quote.value.outAmount) : undefined,
+    // Bruto opbrengst: Jupiter's outAmount is al ná de platform-fee. De UI trekt de
+    // fee zelf af (SWAP_FEE_BPS), dus hier de fee er weer bij optellen.
+    outLamports: quote.value
+      ? Number(quote.value.outAmount) + Number(quote.value.platformFee?.amount ?? 0)
+      : undefined,
     usdPrice: price.value ?? undefined,
     // Alleen als béíde opvragen een echt antwoord gaven weten we dat een token waardeloos
     // is. Anders is het onbekend, en onbekend wordt nooit burn (zie hasValue).
@@ -90,7 +95,7 @@ export async function valuateMint(mint: string, amountRaw: string): Promise<Valu
 
 /**
  * Bouw de swap-transactie uit een quote.
- * feeAccount = vooraf geïnitialiseerd wSOL fee-token-account (voor de 10% platform-fee).
+ * feeAccount = vooraf geïnitialiseerd wSOL fee-token-account (voor de swap-fee, SWAP_FEE_BPS).
  */
 export async function buildSwapTransaction(
   quote: Quote,

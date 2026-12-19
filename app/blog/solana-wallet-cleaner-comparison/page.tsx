@@ -121,7 +121,7 @@ export default function BlogWalletCleanerComparison() {
                 <tr><th>Tool</th><th>Fee (as published)</th><th>Check without connecting</th><th>Dust</th></tr>
               </thead>
               <tbody>
-                <tr><td>SolanaSweeper</td><td>10% of SOL returned, dust sales included</td><td>Yes</td><td>Sold via Jupiter (Pro Mode)</td></tr>
+                <tr><td>SolanaSweeper</td><td>10% of rent, 2.55% on dust sales</td><td>Yes</td><td>Sold via Jupiter (Pro Mode)</td></tr>
                 <tr><td>Sol Incinerator</td><td>~0.00004 SOL per account (~2%)</td><td>Not stated</td><td>Burned in Pro Mode, if you choose</td></tr>
                 <tr><td>Unclaimed SOL</td><td>Greater of 2% or rent above 0.002 SOL</td><td>Yes</td><td>Burned before close</td></tr>
                 <tr><td>Solana Compass</td><td>10% of SOL reclaimed</td><td>Not stated</td><td>Sold if priced, burn offered if not</td></tr>
@@ -147,30 +147,32 @@ export default function BlogWalletCleanerComparison() {
             Mostly because they are percentages of different numbers. A tool that burns your dust
             takes its cut of the rent only, up to 0.00204 SOL per account opened before September
             2026. The dust is destroyed and returns nothing. A tool that sells the dust first,
-            like SolanaSweeper Pro Mode, Solana Compass, SOLTidy or Refundary, takes its fee from
-            the rent plus whatever the dust sold for.
+            like SolanaSweeper Pro Mode, Solana Compass, SOLTidy or Refundary, also takes a fee
+            from whatever the dust sold for. SolanaSweeper charges 10% on the rent and 2.55% on
+            the dust sale.
           </p>
           <p>
             Whether selling is the better deal depends entirely on your dust. Take a wallet with
             100 empty accounts opened before September 2026, holding 0.2039 SOL in rent, and
-            compare a 2% burner with a 10% seller:
+            compare a 2% burner with SolanaSweeper Pro Mode:
           </p>
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th>Your wallet</th><th>2%, dust burned</th><th>10%, dust sold</th></tr>
+                <tr><th>Your wallet</th><th>2%, dust burned</th><th>SolanaSweeper, dust sold</th></tr>
               </thead>
               <tbody>
                 <tr><td>Rent only, dust worthless</td><td>you keep 0.1999 SOL</td><td>you keep 0.1835 SOL</td></tr>
-                <tr><td>Rent + dust that sells for 0.03 SOL</td><td>you keep 0.1999 SOL</td><td>you keep 0.2105 SOL</td></tr>
+                <tr><td>Rent + dust that sells for 0.03 SOL</td><td>you keep 0.1999 SOL</td><td>you keep 0.2127 SOL</td></tr>
               </tbody>
             </table>
           </div>
           <p>
-            The break-even point is dust worth about 9% of your rent, roughly 0.018 SOL for those
+            The break-even point is dust worth about 8% of your rent, roughly 0.017 SOL for those
             100 accounts, before price impact. Below that, a 2% tool leaves you more. Above it,
-            selling leaves you more. SOLTidy sells dust at 5% on the same base, so on those
-            numbers it leaves you more than we do. Thin pools can eat part of a small swap, which{' '}
+            selling leaves you more. SOLTidy charges 5% on rent and dust alike, so on these
+            numbers it leaves you a little more than we do. Once your dust is worth more than about
+            twice your rent, we leave you more. Thin pools can eat part of a small swap, which{' '}
             <a href="/guide/burn-or-swap-dust">Burn or swap</a>{' '}covers in detail.
           </p>
           <p>
@@ -209,7 +211,7 @@ export default function BlogWalletCleanerComparison() {
           <h2>Which one to use</h2>
           <ul>
             <li><strong>Many empty accounts, worthless dust:</strong> a 2% tool such as Sol Incinerator or Unclaimed SOL, or the free CLI.</li>
-            <li><strong>Dust with real value:</strong> a tool that sells it instead of burning it: SOLTidy at 5%, SolanaSweeper or Solana Compass at 10%.</li>
+            <li><strong>Dust with real value:</strong> a tool that sells it instead of burning it: SolanaSweeper at 2.55% on the sale (10% on rent), SOLTidy at 5%, Solana Compass at 10%.</li>
             <li><strong>You want to look before connecting:</strong> SolanaSweeper, Unclaimed SOL, Refundary, SolDuster or Reclaim SOL.</li>
             <li><strong>Surplus rent on accounts you keep:</strong> Solana Compass or Reclaim SOL.</li>
             <li><strong>Compressed NFTs, domains or LP positions:</strong> Sol Incinerator.</li>
