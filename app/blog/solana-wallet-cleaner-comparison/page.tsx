@@ -139,7 +139,7 @@ export default function BlogWalletCleanerComparison() {
             Some tools reach past token accounts. Sol Incinerator covers compressed NFTs, editions,
             domains and LP positions. Solana Compass also withdraws surplus rent from accounts you
             keep open, closes stake and OpenOrders accounts and unwraps wrapped SOL. Reclaim SOL can
-            also withdraw surplus rent without closing. SolanaSweeper does neither of those yet.
+            also withdraw surplus rent without closing, and so does SolanaSweeper since December 2026. SolanaSweeper does not handle stake, OpenOrders or compressed NFTs.
           </p>
 
           <h2>Why fees range from 2% to 15%</h2>

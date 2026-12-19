@@ -34,7 +34,7 @@ const answers: { q: string; paras: string[]; link?: { text: string; href: string
   {
     q: 'How much can I reclaim?',
     paras: [
-      'Two things come back. The rent depends on when the account was opened: up to 0.00204 SOL for accounts from before September 2026, about 0.0015 SOL for ones from this autumn, and about 0.00075 SOL for accounts opened since December 9. A wallet with 100 old accounts holds roughly 0.2 SOL. The dust is not predictable. Some wallets hold a few cents, some hold a few hundred dollars in coins nobody bothered to sell. Airdrop farmers and memecoin traders almost always find more than they expected, on both counts.',
+      'Three things come back. Accounts you keep still hold the old, higher deposit; since Solana cut rent, the difference (about 0.0013 SOL per account opened before September 2026) can be withdrawn without closing anything. Then the empty accounts and the dust. The rent depends on when the account was opened: up to 0.00204 SOL for accounts from before September 2026, about 0.0015 SOL for ones from this autumn, and about 0.00075 SOL for accounts opened since December 9. A wallet with 100 old accounts holds roughly 0.2 SOL. The dust is not predictable. Some wallets hold a few cents, some hold a few hundred dollars in coins nobody bothered to sell. Airdrop farmers and memecoin traders almost always find more than they expected, on both counts.',
       'Run the checker to see your own numbers. It does not need your wallet connected.',
     ],
     link: { text: 'See how it works', href: '/how-it-works' },
@@ -163,7 +163,7 @@ export default function Home() {
                 maxWidth: '380px',
               }}>
                 Every token you have ever held left an account behind with a rent deposit inside, up to 0.00204 SOL for older accounts.
-                SolanaSweeper swaps the dust instead of burning it, closes the accounts, and sends the SOL back to your wallet.
+                SolanaSweeper swaps the dust instead of burning it, closes the accounts, pulls the surplus rent out of the ones you keep, and sends the SOL back to your wallet.
               </p>
               </div>
 

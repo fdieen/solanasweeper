@@ -9,6 +9,7 @@ import {
   lamportsToSol,
   FEE_BPS,
   MIN_SOL_FOR_CLOSE,
+  describeAccounts,
   type ClosableAccount,
   type Summary,
 } from '@/lib/funMode';
@@ -55,6 +56,7 @@ export default function FunMode({
 
   const [phase, setPhase] = useState<Phase>('idle');
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [accountsShown, setAccountsShown] = useState<ClosableAccount[]>([]);
   const [result, setResult] = useState<{ closed: number; netSol: number; skipped: number } | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [notice, setNotice] = useState(''); // uitleg bij overgeslagen batches na een geslaagde sweep
@@ -113,11 +115,12 @@ export default function FunMode({
         onRescanned?.(closable); // kaart en dit scherm tonen nu hetzelfde
       }
       if (closable.length === 0) {
-        setErrorMsg('No empty accounts to close right now.');
+        setErrorMsg('Nothing to reclaim right now.');
         setPhase('error');
         return;
       }
       setSummary(summarize(closable));
+      setAccountsShown(closable);
       // Referrer resolven voor de fee-split + confirm-weergave (binding > localStorage,
       // niet self, account bestaat). Faalt dit → null (100% naar de fee-wallet).
       try {
@@ -329,7 +332,7 @@ export default function FunMode({
       {phase === 'done' && result && (
         <>
           <p style={{ ...muted, marginTop: '8px', color: '#14F195' }}>
-            Closed {result.closed} account{result.closed === 1 ? '' : 's'} · {result.netSol.toFixed(4)} SOL reclaimed
+            Cleaned {result.closed} account{result.closed === 1 ? '' : 's'} · {result.netSol.toFixed(4)} SOL reclaimed
             {result.skipped > 0 ? ` · ${result.skipped} skipped` : ''}
           </p>
           {result.skipped > 0 && notice && (
@@ -350,10 +353,10 @@ export default function FunMode({
               Confirm cleanup
             </h3>
             <p style={{ margin: '0 0 18px', fontSize: '0.85rem', color: 'rgba(255,255,255,0.5)' }}>
-              You’ll sign in your wallet. Nothing is destroyed — only empty accounts are closed.
+              You’ll sign in your wallet. Nothing is destroyed: empty accounts are closed, and accounts you keep only give back their surplus rent. Your tokens stay where they are.
             </p>
 
-            <Row label={`Closing ${summary.count} empty account${summary.count === 1 ? '' : 's'}`} />
+            <Row label={describeAccounts(accountsShown)} />
             <Row label="Gross reclaim" value={`${lamportsToSol(summary.grossLamports).toFixed(4)} SOL`} />
             <Row label={`Fee (${FEE_BPS / 100}%)`} value={`− ${lamportsToSol(summary.feeLamports).toFixed(4)} SOL`} dim />
             {referrer && splitFee(summary.feeLamports, referrer).referrerLamports > 0 && (

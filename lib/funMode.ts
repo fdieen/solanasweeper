@@ -64,7 +64,18 @@ export type ClosableAccount = {
    * stilzwijgend weggefilterd, waardoor die rent onzichtbaar bleef.
    */
   needsHarvest?: boolean;
+  /**
+   * Account dat de gebruiker HOUDT (heeft tokens) maar meer rent bevat dan nu nodig is
+   * sinds SIMD-0437. lamports = alleen dat surplus; het account blijft open en de tokens
+   * blijven staan (WithdrawExcessLamports, SPL Token-instructie 38).
+   */
+  excess?: boolean;
 };
+
+/** Surplus kleiner dan dit laten we staan (niet de moeite van een instructie). */
+export const MIN_EXCESS_LAMPORTS = 100_000; // 0.0001 SOL
+/** SPL Token-accounts (legacy programma) zijn altijd 165 bytes. */
+export const TOKEN_ACCOUNT_SIZE = 165;
 
 export type Summary = {
   count: number;
@@ -74,6 +85,7 @@ export type Summary = {
 };
 
 // Losse vorm van een item uit getParsedTokenAccountsByOwner().value
+type ParsedInfo = NonNullable<NonNullable<ParsedTokenItem['account']['data']['parsed']>['info']>;
 type ParsedTokenItem = {
   pubkey: PublicKey;
   account: {
@@ -136,6 +148,26 @@ export function filterClosable(
   return out;
 }
 
+/* ── Surplus rent op accounts die je houdt ──
+ * Alleen het klassieke Token-programma (Token-2022 nog niet on-chain getoetst).
+ * Overslaan: lege accounts (die worden gesloten), wrapped SOL (niet ondersteund door
+ * de instructie), bevroren accounts, en surplus onder MIN_EXCESS_LAMPORTS.
+ */
+export function filterExcess(items: ParsedTokenItem[], rentMinLamports: number): ClosableAccount[] {
+  const out: ClosableAccount[] = [];
+  for (const item of items) {
+    const info = item.account?.data?.parsed?.info as (ParsedInfo & { isNative?: boolean }) | undefined;
+    if (!info) continue;
+    if (info.tokenAmount?.amount === '0' || info.tokenAmount?.amount === undefined) continue;
+    if (info.isNative) continue;
+    if (info.state === 'frozen') continue;
+    const surplus = item.account.lamports - rentMinLamports;
+    if (surplus < MIN_EXCESS_LAMPORTS) continue;
+    out.push({ pubkey: item.pubkey, programId: TOKEN_PROGRAM_ID, lamports: surplus, excess: true });
+  }
+  return out;
+}
+
 /* ── Hulp ── */
 export function chunk<T>(arr: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -162,3 +194,13 @@ export function lamportsToSol(lamports: number): number {
  * planFromAccounts). buildBatchTransaction/buildBatches stonden hier, maar hadden
  * geen harvest-instructie voor Token-2022 en een eigen batchgrootte; Fun Mode en
  * Pro Mode gebruiken nu dezelfde bouwer, zodat ze niet uit elkaar kunnen lopen. */
+
+/** UI-tekst voor een lijst: "3 empty accounts to close + 12 accounts with surplus rent". */
+export function describeAccounts(accounts: ClosableAccount[]): string {
+  const ex = accounts.filter((a) => a.excess).length;
+  const em = accounts.length - ex;
+  const parts: string[] = [];
+  if (em > 0) parts.push(`${em} empty token account${em === 1 ? '' : 's'} to close`);
+  if (ex > 0) parts.push(`surplus rent from ${ex} account${ex === 1 ? '' : 's'} you keep`);
+  return parts.join(' + ');
+}
