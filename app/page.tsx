@@ -44,7 +44,7 @@ const answers: { q: string; paras: string[]; link?: { text: string; href: string
     paras: [
       'Most wallet cleaners burn whatever is left in your accounts. Burning destroys the token and hands you the rent deposit, up to 0.00204 SOL, and nothing else. That is fine when the token is truly worthless, but a lot of dust is not worthless. It is a few dollars of a coin you stopped watching.',
       'Pro Mode routes that dust through Jupiter and sells it for SOL, so the value comes back to you instead of going up in smoke. The accounts that were already empty are closed in the same sweep and their rent comes with it. An account that only empties because of the swap is closed the next time you sweep. Fun Mode skips the swap and simply closes the empty accounts, which is what you want when there is nothing left to sell.',
-      'That is also why our fee looks higher than the burners. Their percentage comes off the rent alone. Ours comes off the rent plus whatever the dust was actually worth, and you keep the rest.',
+      'The fee follows the same logic. We take 10% of the rent we reclaim for you, and only 2.55% of what your dust sells for. Most tools that sell dust charge 5 to 10% on it. If you would rather keep a token, untick it: anything worth $10 or more is never selected for you.',
     ],
   },
   {
@@ -181,7 +181,7 @@ export default function Home() {
               </p>
 
               <p className="hero-trust-line">
-                You sign every transaction · Keys never leave your wallet · Swaps powered by Jupiter
+                You sign every transaction · Keys never leave your wallet · Dust sold via Jupiter for a 2.55% fee
               </p>
 
               <p style={{
