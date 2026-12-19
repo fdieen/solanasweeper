@@ -58,6 +58,24 @@ export const ERROR_PAGES: ErrorPage[] = [
     readingTime: '3 min read',
   },
   {
+    slug: 'insufficient-funds-for-simulation',
+    errorText: 'Not enough SOL / Insufficient funds',
+    title: 'Phantom: Insufficient Funds for Simulation? How to Fix It',
+    h1: 'Insufficient funds for simulation in Phantom',
+    description:
+      "Phantom says not enough SOL or insufficient funds and the simulation fails? Nothing was sent. Which funds ran out, why you need SOL you aren't spending, and the fix.",
+    keywords: [
+      'insufficient funds for simulation phantom', 'phantom insufficient funds',
+      'phantom not enough sol', 'solana failed transactions', 'phantom swap simulation failed',
+      'insufficient funds solana swap',
+    ],
+    excerpt:
+      'Phantom ran your transaction as a test first, and the test ran out of something: usually SOL for the fee and deposits, sometimes the token itself. Nothing was sent and nothing was charged.',
+    datePublished: '2026-12-19',
+    dateModified: '2026-12-19',
+    readingTime: '3 min read',
+  },
+  {
     slug: 'custom-program-error-0x1',
     code: '0x1',
     errorText: 'custom program error: 0x1',

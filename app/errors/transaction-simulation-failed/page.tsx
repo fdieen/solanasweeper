@@ -85,6 +85,10 @@ export default function Page() {
         minimum, and it has{' '}
         <a href="/blog/insufficient-funds-for-rent-solana">its own explanation</a>.
       </p>
+      <p>
+        If Phantom only says <code>Not enough SOL</code> or <code>Insufficient funds</code>, see{' '}
+        <a href="/errors/insufficient-funds-for-simulation">insufficient funds for simulation</a>.
+      </p>
 
       <h2>Is a failed simulation dangerous?</h2>
       <p>
