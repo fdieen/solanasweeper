@@ -24,7 +24,7 @@ import { track } from '@/lib/analytics';
 
 type Status = 'idle' | 'scanning' | 'done' | 'error';
 type Dust = { count: number; usd: number; sol: number };
-type Result = { emptyCount: number; label: string; grossSol: number; netSol: number; dust?: Dust | null };
+type Result = { wallet: string; emptyCount: number; label: string; grossSol: number; netSol: number; dust?: Dust | null };
 
 // Hoogstens zoveel verschillende tokens waarderen in de preview (Jupiter-calls beperken).
 const MAX_DUST_MINTS = 40;
@@ -81,6 +81,7 @@ export default function WalletPreview() {
       const found = await scanClosable(conn, owner);
       const sum = summarize(found);
       const res: Result = {
+        wallet: key,
         emptyCount: sum.count,
         label: describeAccounts(found),
         grossSol: lamportsToSol(sum.grossLamports),
@@ -246,7 +247,13 @@ export default function WalletPreview() {
             {dust === null && <Line label="Dust" value="could not price, check in Pro Mode" />}
 
             <button
-              onClick={() => { track('preview_connect_click', { has_dust: !!dust && dust.count > 0 }); open({ view: 'Connect' }); }}
+              onClick={() => {
+                const hasDust = !!dust && dust.count > 0;
+                track('preview_connect_click', { has_dust: hasDust });
+                // Intentie doorgeven: na verbinden meteen de juiste modus + bevestigingsscherm.
+                try { sessionStorage.setItem('ss_intent', JSON.stringify({ mode: hasDust ? 'pro' : 'fun', ts: Date.now() })); } catch { /* geblokkeerd */ }
+                open({ view: 'Connect' });
+              }}
               style={{
                 marginTop: '14px', width: '100%',
                 fontFamily: 'General Sans, sans-serif', fontWeight: 600, fontSize: '0.9rem',
@@ -258,7 +265,7 @@ export default function WalletPreview() {
               {dust && dust.count > 0 ? 'Connect wallet to sweep it all' : 'Connect wallet to reclaim'}
             </button>
             <a
-              href={`/check/${currentAddrRef.current ?? ''}`}
+              href={`/check/${result.wallet}`}
               onClick={() => track('graveyard_open', {})}
               style={{ display: 'block', marginTop: 10, textAlign: 'center', fontSize: '0.82rem', color: '#14F195', textDecoration: 'none' }}
             >

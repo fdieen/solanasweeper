@@ -45,11 +45,14 @@ export default function FunMode({
   initialAccounts,
   onSwept,
   onRescanned,
+  autoOpen = false,
 }: {
   initialAccounts?: ClosableAccount[];
   onSwept?: (r: { closed: number; netSol: number; skipped: number }) => void;
   /** Verse scanresultaten terug naar WalletScan, zodat de kaart hetzelfde toont als dit scherm. */
   onRescanned?: (accounts: ClosableAccount[]) => void;
+  /** Direct het bevestigingsscherm openen (bezoeker kwam via de checker). Er wordt niets getekend zonder klik. */
+  autoOpen?: boolean;
 }) {
   const { address, isConnected } = useAppKitAccount();
   const { walletProvider } = useAppKitProvider('solana');
@@ -82,6 +85,17 @@ export default function FunMode({
   const hasWork = (initialAccounts ?? []).length > 0; // FunMode mount alleen met werk, maar borg het toch
   const lowGas = balance != null && balance < MIN_SOL_FOR_CLOSE;
   const blockedByGas = hasWork && lowGas; // amber + disabled alléén als er iets te vegen valt
+
+  // Kwam de bezoeker via de checker: zodra het saldo bekend en voldoende is, één keer
+  // het bevestigingsscherm openen. Tekenen blijft een bewuste klik ("Sign & reclaim").
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!autoOpen || autoOpened.current || balance == null || lowGas || !hasWork || phase !== 'idle') return;
+    autoOpened.current = true;
+    track('sweep_auto_confirm_open', { mode: 'fun' });
+    void prepare();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpen, balance, lowGas, hasWork, phase]);
 
   // Funnel: één keer per adres melden dat de sweep geblokkeerd is door te weinig SOL.
   // Dust-wallets hebben vaak bijna geen SOL; dit laat zien hoeveel bezoekers daarop stranden.
