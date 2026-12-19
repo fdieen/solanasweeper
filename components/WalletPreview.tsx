@@ -218,7 +218,7 @@ export default function WalletPreview() {
         const dust = result.dust;
         const dustSol = dust ? dust.sol * (1 - SWAP_FEE_PERCENT / 100) : 0;
         const totalKeep = result.netSol + dustSol;
-        const nothing = result.emptyCount === 0 && dust !== undefined && (!dust || dust.count === 0);
+        const nothing = result.emptyCount === 0 && !!dust && dust.count === 0;
         if (nothing) {
           return (
             <p style={{ margin: '14px 0 0', fontSize: '0.9rem', color: 'rgba(255,255,255,0.7)' }}>
@@ -239,7 +239,7 @@ export default function WalletPreview() {
               value={`${result.netSol.toFixed(4)} SOL`} note="after 10% fee" />
             {dust === undefined && <Line label="Dust" value="checking value…" />}
             {dust && dust.count > 0 && (
-              <Line label={`${dust.count} dust token${dust.count === 1 ? '' : 's'} (~$${dust.usd.toFixed(2)}) to sell`}
+              <Line label={`${dust.count} dust token${dust.count === 1 ? '' : 's'} (${dust.usd < 0.01 ? "<$0.01" : "~$" + dust.usd.toFixed(2)}) to sell`}
                 value={`${dustSol.toFixed(4)} SOL`} note={`after ${SWAP_FEE_PERCENT}% fee`} />
             )}
             {dust === null && <Line label="Dust" value="could not price, check in Pro Mode" />}
