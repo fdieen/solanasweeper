@@ -22,7 +22,7 @@ import { splitFee } from '@/lib/fees';
 import { formatSol } from '@/lib/pricing';
 import { lowGasNotice } from '@/lib/messages';
 import { track, trackSweepFailure } from '@/lib/analytics';
-import { SPONSOR_ENABLED, SPONSOR_REIMBURSE_LAMPORTS } from '@/lib/sponsor';
+import { SPONSOR_WALLET, SPONSOR_REIMBURSE_LAMPORTS } from '@/lib/sponsor';
 import { submitSponsored } from '@/lib/sponsorClient';
 
 /** Zelfde batchgrootte als de planner (lib/sweep.ts): voor de schatting in het bevestigingsscherm. */
@@ -89,8 +89,8 @@ export default function FunMode({
 
   const hasWork = (initialAccounts ?? []).length > 0; // FunMode mount alleen met werk, maar borg het toch
   const lowGas = balance != null && balance < MIN_SOL_FOR_CLOSE;
-  // Te weinig SOL? Met sponsoring schiet de fee-wallet de netwerkfee voor (lib/sponsor.ts).
-  const sponsorable = SPONSOR_ENABLED && lowGas && parseFeeWallet() !== null;
+  // Te weinig SOL? Met sponsoring schiet de sponsor-wallet de netwerkfee voor (lib/sponsor.ts).
+  const sponsorable = SPONSOR_WALLET !== null && lowGas;
   const blockedByGas = hasWork && lowGas && !sponsorable; // amber + disabled alléén als er iets te vegen valt
 
   // Funnel: één keer per adres melden dat de sweep geblokkeerd is door te weinig SOL.
@@ -165,7 +165,7 @@ export default function FunMode({
       // de wallet te openen. Stuurt NIETS naar Phantom als de balance te laag is.
       const bal = await conn.getBalance(owner);
       setBalance({ addr: address, lamports: bal });
-      const sponsored = bal < MIN_SOL_FOR_CLOSE && SPONSOR_ENABLED && parseFeeWallet() !== null;
+      const sponsored = bal < MIN_SOL_FOR_CLOSE && SPONSOR_WALLET !== null;
       if (bal < MIN_SOL_FOR_CLOSE && !sponsored) { setPhase('idle'); return; }
 
       // Plannen: verse scan → chunken → per batch herbevestigen → preflight met
@@ -176,7 +176,7 @@ export default function FunMode({
         transactions, batches, skipped: planSkipped, errors: planErrors, errorDetails: planErrorDetails,
       } = await planSweep({
         connection: conn, owner, feeWallet, blockhash: planHash, referrer,
-        sponsor: sponsored ? feeWallet : null,
+        sponsor: sponsored ? SPONSOR_WALLET : null,
       });
 
       // Wat de planner afwees, per reden geteld (al gesloten, niet leeg, frozen, preflight).

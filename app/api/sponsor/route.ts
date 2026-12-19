@@ -8,11 +8,12 @@ export const runtime = 'nodejs';
  * Tekent als feePayer mee voor Fun Mode-sweeps van wallets zonder SOL (zie lib/sponsor.ts).
  *
  * Vereist op de server:
- *  - SPONSOR_SECRET_KEY: geheime sleutel van de fee-wallet. Twee vormen werken: de
+ *  - SPONSOR_SECRET_KEY: geheime sleutel van de SPONSOR-wallet (niet de fee-wallet). Twee vormen werken: de
  *    base58-tekst die Phantom bij "Export private key" toont, of een JSON-array van 64 bytes
  *    (een solana-keygen-bestand). SERVER-ONLY, nooit NEXT_PUBLIC_, nooit committen.
  *  - HELIUS_RPC_URL: zelfde RPC als /api/rpc.
- * De publieke sleutel moet gelijk zijn aan NEXT_PUBLIC_FEE_WALLET; anders staat de route uit.
+ * De publieke sleutel moet gelijk zijn aan NEXT_PUBLIC_SPONSOR_WALLET en mag NIET de
+ * fee-wallet zijn; anders staat de route uit.
  *
  * Volgorde per transactie: decoderen → valideren → simuleren → meetekenen → versturen.
  * Alles wat niet door validateSponsoredTransaction komt, wordt niet getekend.
@@ -54,11 +55,16 @@ function loadSponsor(): Keypair | null {
   cachedSponsor = null;
   try {
     const raw = process.env.SPONSOR_SECRET_KEY;
+    const sponsorWallet = process.env.NEXT_PUBLIC_SPONSOR_WALLET;
     const feeWallet = process.env.NEXT_PUBLIC_FEE_WALLET;
-    if (!raw || !feeWallet) return null;
+    if (!raw || !sponsorWallet) return null;
     const kp = Keypair.fromSecretKey(parseSecretKey(raw));
-    if (!kp.publicKey.equals(new PublicKey(feeWallet))) {
-      console.error('[sponsor] SPONSOR_SECRET_KEY does not match NEXT_PUBLIC_FEE_WALLET; sponsoring disabled');
+    if (!kp.publicKey.equals(new PublicKey(sponsorWallet))) {
+      console.error('[sponsor] SPONSOR_SECRET_KEY does not match NEXT_PUBLIC_SPONSOR_WALLET; sponsoring disabled');
+      return null;
+    }
+    if (feeWallet && kp.publicKey.equals(new PublicKey(feeWallet))) {
+      console.error('[sponsor] the sponsor must not be the fee wallet; sponsoring disabled');
       return null;
     }
     cachedSponsor = kp;

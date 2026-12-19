@@ -13,10 +13,12 @@ import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
  * Wallets vol dode tokens hebben vaak bijna geen SOL, en konden daardoor niet sweepen:
  * de netwerkfee moet vooraf betaald worden, de rent komt pas binnen in de transactie zelf.
  *
- * Oplossing: de fee-wallet betaalt als feePayer de netwerkfee, en krijgt die in dezelfde
- * transactie terug uit de vrijgekomen rent (SPONSOR_REIMBURSE_LAMPORTS), naast de gewone
- * platform-fee. Mislukt de transactie, dan gaat er niets van de gebruiker weg; de sponsor
- * verliest alleen de netwerkfee.
+ * Oplossing: een aparte sponsor-wallet (NIET de fee-wallet) betaalt als feePayer de
+ * netwerkfee, en krijgt die in dezelfde transactie terug uit de vrijgekomen rent
+ * (SPONSOR_REIMBURSE_LAMPORTS). De platform-fee gaat zoals altijd naar de fee-wallet.
+ * Mislukt de transactie, dan gaat er niets van de gebruiker weg; de sponsor verliest
+ * alleen de netwerkfee. Omdat de sleutel van de sponsor-wallet op de server staat, houd je
+ * daar bewust weinig SOL op; de fee-wallet zelf komt nooit op een server.
  *
  * Alleen voor Fun Mode (lege accounts sluiten). De server (/api/sponsor) tekent pas mee
  * nadat validateSponsoredTransaction() de transactie heeft goedgekeurd en een simulatie
@@ -24,8 +26,21 @@ import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
  * wordt geweigerd.
  */
 
-/** Aan in de browser: NEXT_PUBLIC_SPONSOR_ENABLED=1 (pas zetten als SPONSOR_SECRET_KEY op de server staat). */
-export const SPONSOR_ENABLED = process.env.NEXT_PUBLIC_SPONSOR_ENABLED === '1';
+/**
+ * Publiek adres van de sponsor-wallet. Aan in de browser als NEXT_PUBLIC_SPONSOR_ENABLED=1
+ * én NEXT_PUBLIC_SPONSOR_WALLET een geldig adres is (pas zetten als SPONSOR_SECRET_KEY op
+ * de server staat).
+ */
+export const SPONSOR_WALLET: PublicKey | null = (() => {
+  if (process.env.NEXT_PUBLIC_SPONSOR_ENABLED !== '1') return null;
+  try {
+    const raw = process.env.NEXT_PUBLIC_SPONSOR_WALLET;
+    return raw ? new PublicKey(raw) : null;
+  } catch {
+    return null;
+  }
+})();
+export const SPONSOR_ENABLED = SPONSOR_WALLET !== null;
 
 /** Twee handtekeningen: de sponsor (feePayer) en de eigenaar van de accounts. */
 export const SPONSORED_SIGNATURES = 2;
