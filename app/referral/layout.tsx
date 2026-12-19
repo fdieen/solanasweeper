@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description:
     'Share SolanaSweeper and earn 25% of the platform fee on every sweep your referrals make. Lifetime, paid instantly in the sweep transaction, verifiable on-chain.',
   alternates: { canonical: '/referral' },
-  openGraph: {
+  openGraph: { images: ['/og.png'],
     type: 'website',
     title: 'SolanaSweeper Referral Program — Earn 25% of Every Sweep',
     description: '25% of platform fees, lifetime, paid instantly on-chain. No sign-up.',

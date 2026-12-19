@@ -19,13 +19,22 @@ export const metadata: Metadata = {
   // Zoekterm vooraan, merk erachter. Kindpagina's die de generieke term zelf al
   // vooraan zetten, gebruiken title.absolute i.p.v. deze template.
   title: {
-    default: "SolanaSweeper – Reclaim SOL rent from empty token accounts | Solana cleaner",
+    default: "Reclaim SOL Rent & Sell Dust: Close Empty Token Accounts · SolanaSweeper",
     template: "%s · SolanaSweeper",
   },
   description:
-    "Reclaim the SOL locked in your wallet's empty token accounts, up to 0.00204 SOL each, and swap dust to SOL instead of burning it. Non-custodial Solana cleaner.",
+    "Claim back the SOL locked in empty token accounts (up to 0.00204 SOL each), withdraw surplus rent, and sell dust to SOL instead of burning it. Non-custodial.",
   applicationName: "SolanaSweeper",
   keywords: [
+    "claim SOL",
+    "recover SOL",
+    "solana rent refund",
+    "burn solana tokens",
+    "solana token burner",
+    "remove spam tokens solana",
+    "solana dust to SOL",
+    "solana wallet cleaner",
+    "solana surplus rent",
     "Solana",
     "SOL",
     "reclaim SOL",

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { FaqSchema } from "@/components/StructuredData";
+import { FAQS } from "@/lib/faq";
 
 export const metadata: Metadata = {
-  title: { absolute: "Solana Rent & Token Account FAQ — 12 Common Questions · SolanaSweeper" },
+  title: { absolute: `Solana Rent & Token Account FAQ — ${FAQS.length} Common Questions · SolanaSweeper` },
   description:
-    "12 common questions about Solana rent and token accounts: how much you reclaim, whether it is safe, the fee, Token-2022 support and supported wallets.",
+    `${FAQS.length} common questions about Solana rent and token accounts: how much you reclaim, whether it is safe, the fee, Token-2022 support and supported wallets.`,
   alternates: { canonical: "/faq" },
-  openGraph: {
+  openGraph: { images: ['/og.png'],
     title: "FAQ · SolanaSweeper",
     description:
       "Answers about reclaiming SOL, safety, fees, and how SolanaSweeper cleans your Solana wallet.",

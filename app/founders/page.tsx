@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: '/founders' },
-  openGraph: { type: 'website', title, description, url: '/founders' },
+  openGraph: { images: ['/og.png'], type: 'website', title, description, url: '/founders' },
   twitter: { card: 'summary_large_image', title, description },
 };
 

@@ -26,7 +26,7 @@ export default function VideosPage() {
   };
   return (
     <InnerLayout>
-      <main style={{ maxWidth: 900, margin: '0 auto', padding: '110px 20px 80px', color: '#fff' }}>
+      <section style={{ maxWidth: 900, margin: '0 auto', padding: '110px 20px 80px', color: '#fff' }}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
         <h1 style={{ fontFamily: 'General Sans, sans-serif', fontSize: '2rem', margin: '0 0 8px' }}>Videos</h1>
         <p style={{ color: 'rgba(255,255,255,0.7)', margin: '0 0 28px', lineHeight: 1.6 }}>
@@ -47,7 +47,7 @@ export default function VideosPage() {
             </article>
           ))}
         </div>
-      </main>
+      </section>
     </InnerLayout>
   );
 }

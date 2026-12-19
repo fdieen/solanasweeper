@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     'solana error 0x1', 'solana error 0xb', 'solana error 0x23', 'token program error',
   ],
   alternates: { canonical: '/errors' },
-  openGraph: {
+  openGraph: { images: ['/og.png'],
     type: 'website',
     title: 'Solana Error Messages, Explained',
     description:

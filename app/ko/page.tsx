@@ -9,9 +9,9 @@ export const metadata: Metadata = {
   description: c.description,
   alternates: {
     canonical: '/ko',
-    languages: Object.fromEntries([['en', '/'], ...LOCALES.map((l) => [l.lang, `/${l.slug}`])]),
+    languages: Object.fromEntries([['en', '/'], ['x-default', '/'], ...LOCALES.map((l) => [l.lang, `/${l.slug}`])]),
   },
-  openGraph: { title: c.title, description: c.description, url: '/ko', locale: c.lang.replace('-', '_') },
+  openGraph: { images: ['/og.png'], title: c.title, description: c.description, url: '/ko', locale: c.lang.replace('-', '_') },
 };
 
 export default function Page() {

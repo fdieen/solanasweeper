@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import InnerLayout from '@/components/InnerLayout';
 import ShareButtons from '@/components/ShareButtons';
 import WalletPreview from '@/components/WalletPreview';
@@ -28,7 +29,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description: 'Dead memecoins leave empty token accounts that keep your SOL. SOL-E finds it. Check any wallet without connecting.',
     robots: { index: false, follow: true },
-    alternates: { canonical: '/' },
     openGraph: { title, url: `/check/${wallet}` },
     twitter: { card: 'summary_large_image', title },
   };
@@ -38,11 +38,12 @@ export default async function CheckPage({ params }: Props) {
   const { wallet } = await params;
   const s = await load(wallet);
   const valid = !!parseWallet(wallet);
+  if (!valid) notFound();
   const has = !!s && s.deadCount + s.surplusCount > 0;
 
   return (
     <InnerLayout>
-      <main style={{ maxWidth: 640, margin: '0 auto', padding: '110px 20px 80px', color: '#fff', textAlign: 'center' }}>
+      <section style={{ maxWidth: 640, margin: '0 auto', padding: '110px 20px 80px', color: '#fff', textAlign: 'center' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/sol-e.png" alt="SOL-E" width={150} height={154} style={{ margin: '0 auto 16px' }} />
         {!valid && <h1 style={h1}>That is not a Solana wallet address.</h1>}
@@ -84,7 +85,7 @@ export default async function CheckPage({ params }: Props) {
         <p style={{ ...p, fontSize: '0.8rem', marginTop: 28, color: 'rgba(255,255,255,0.4)' }}>
           Read-only check from public on-chain data. To sweep, connect your own wallet: you see every item and sign every transaction yourself.
         </p>
-      </main>
+      </section>
     </InnerLayout>
   );
 }

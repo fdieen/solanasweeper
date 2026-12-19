@@ -16,7 +16,10 @@ import { FEE_PERCENT } from '@/lib/pricing';
 // origineel aanwijzen. Geen redirect — de bezoeker blijft op de parameter-URL, anders
 // verdwijnt de referral-attributie die ReferralCapture client-side uitleest.
 export const metadata: Metadata = {
-  alternates: { canonical: '/' },
+  alternates: {
+    canonical: '/',
+    languages: { en: '/', 'x-default': '/', ko: '/ko', id: '/id', tr: '/tr', ru: '/ru', 'en-NG': '/ng' },
+  },
 };
 
 // Answer-first content onder de hero — kop = vraag, eerste zin = antwoord, met één
