@@ -46,6 +46,7 @@ export default function Footer() {
             { label: 'Safety', href: '/safety' },
             { label: 'FAQ', href: '/faq' },
             { label: 'Roadmap', href: '/roadmap' },
+            { label: 'Videos', href: '/videos' },
             { label: 'Founders', href: '/founders' },
             { label: 'All links', href: '/links' },
           ].map(({ label, href }) => (
