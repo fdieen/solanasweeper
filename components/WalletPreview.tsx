@@ -257,6 +257,13 @@ export default function WalletPreview() {
             >
               {dust && dust.count > 0 ? 'Connect wallet to sweep it all' : 'Connect wallet to reclaim'}
             </button>
+            <a
+              href={`/check/${currentAddrRef.current ?? ''}`}
+              onClick={() => track('graveyard_open', {})}
+              style={{ display: 'block', marginTop: 10, textAlign: 'center', fontSize: '0.82rem', color: '#14F195', textDecoration: 'none' }}
+            >
+              🪦 Get your wallet card and share it (earn 25% of the fee)
+            </a>
             <p style={{ margin: '8px 0 0', fontSize: '0.72rem', color: 'rgba(255,255,255,0.4)', textAlign: 'center' }}>
               Estimate. You see every item and sign every transaction in your own wallet.
             </p>
