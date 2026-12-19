@@ -28,6 +28,11 @@ const CONTENT_UPDATED: Record<string, string> = {
   "/links": "2026-07-23",
   "/founders": "2026-07-26",
   "/roadmap": "2026-07-22",
+  "/ko": "2026-12-19",
+  "/id": "2026-12-19",
+  "/tr": "2026-12-19",
+  "/ru": "2026-12-19",
+  "/ng": "2026-12-19",
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {

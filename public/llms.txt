@@ -43,3 +43,10 @@ Key facts:
 - [Custom program error 0x1 (InsufficientFunds)](https://solanasweeper.com/errors/custom-program-error-0x1)
 - [Custom program error 0xb (NonNativeHasBalance)](https://solanasweeper.com/errors/custom-program-error-0xb)
 - [Custom program error 0x23 (withheld transfer fees)](https://solanasweeper.com/errors/custom-program-error-0x23)
+
+## Languages
+- Korean: https://solanasweeper.com/ko
+- Indonesian: https://solanasweeper.com/id
+- Turkish: https://solanasweeper.com/tr
+- Russian: https://solanasweeper.com/ru
+- Nigeria (English): https://solanasweeper.com/ng
