@@ -35,7 +35,7 @@ const LINKS = [
     sub: "@SolanaSweeperOfficial",
   },
   {
-    href: "https://www.tiktok.com/@solanasweeperofficial",
+    href: "https://www.tiktok.com/@solanasweeper.off",
     label: "TikTok",
     sub: "@solanasweeperofficial",
   },

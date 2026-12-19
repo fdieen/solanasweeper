@@ -299,7 +299,7 @@ export default function Header() {
               </svg>
             </a>
             <a
-              href="https://www.tiktok.com/@solanasweeperofficial"
+              href="https://www.tiktok.com/@solanasweeper.off"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Follow SolanaSweeper on TikTok"

@@ -72,7 +72,7 @@ export function SiteSchema() {
             sameAs: [
               'https://x.com/solanasweeper_',
               'https://youtube.com/@SolanaSweeperOfficial',
-              'https://www.tiktok.com/@solanasweeperofficial',
+              'https://www.tiktok.com/@solanasweeper.off',
               'https://instagram.com/solanasweeperofficial',
               'https://t.me/solanasweeper',
             ],
