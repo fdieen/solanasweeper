@@ -30,6 +30,7 @@ Key facts:
 - [Common mistakes when cleaning a Solana wallet](https://solanasweeper.com/guide/common-mistakes)
 
 ## Blog
+- [11 Solana wallet cleaners compared: fees, dust and checking before you connect (SolanaSweeper, Sol Incinerator, Unclaimed SOL, Solana Compass, SOLTidy, Refundary, SolDuster, Jupiter, Reclaim SOL, ClaimYourSol, SolWipe)](https://solanasweeper.com/blog/solana-wallet-cleaner-comparison)
 - [Solana rent step 3: why your old empty accounts are worth more than new ones](https://solanasweeper.com/blog/solana-rent-step-3-old-accounts-worth-more)
 - [Why two rent scanners give different numbers](https://solanasweeper.com/blog/why-rent-scanners-show-different-numbers)
 - [Solana cut rent by 9%: what it means](https://solanasweeper.com/blog/solana-rent-reduction-live-what-it-means)

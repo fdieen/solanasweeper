@@ -15,6 +15,14 @@ export type BlogArticle = {
 // Nieuwste eerst: /blog rendert deze volgorde ongewijzigd.
 export const BLOG_ARTICLES: BlogArticle[] = [
   {
+    slug: 'solana-wallet-cleaner-comparison',
+    title: '11 Solana Wallet Cleaners Compared: Fees, Dust and No-Connect Checks',
+    description:
+      'SolanaSweeper, Sol Incinerator, Unclaimed SOL, Solana Compass, SOLTidy, Refundary, SolDuster, Jupiter and more, compared on their own published fees, dust handling and checking before you connect.',
+    datePublished: '2026-12-19',
+    readingTime: '6 min read',
+  },
+  {
     slug: 'solana-rent-step-4-new-accounts-0-00039-sol',
     title: 'Solana Rent Step 4: New Accounts Drop to 0.00039 SOL',
     description:
