@@ -15,6 +15,14 @@ export type BlogArticle = {
 // Nieuwste eerst: /blog rendert deze volgorde ongewijzigd.
 export const BLOG_ARTICLES: BlogArticle[] = [
   {
+    slug: 'solana-wallet-cleaner-comparison',
+    title: 'SolanaSweeper vs Sol Incinerator vs Unclaimed SOL vs SolWipe',
+    description:
+      'Four Solana wallet cleaners compared on their own published fees, dust handling and whether you can check before connecting. Includes when a 2% tool leaves you more SOL than we do.',
+    datePublished: '2026-12-19',
+    readingTime: '5 min read',
+  },
+  {
     slug: 'solana-rent-step-4-new-accounts-0-00039-sol',
     title: 'Solana Rent Step 4: New Accounts Drop to 0.00039 SOL',
     description:
