@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppKitAccount, useAppKitProvider } from '@reown/appkit/react';
 import { PublicKey, Transaction } from '@solana/web3.js';
@@ -21,7 +21,7 @@ import { resolveReferrer, recordReferralPayout, shortAddress } from '@/lib/refer
 import { splitFee } from '@/lib/fees';
 import { formatSol } from '@/lib/pricing';
 import { lowGasNotice } from '@/lib/messages';
-import { track } from '@/lib/analytics';
+import { track, trackSweepFailure } from '@/lib/analytics';
 
 type SolanaSigner = {
   signTransaction?: (tx: Transaction) => Promise<Transaction>;
@@ -81,6 +81,15 @@ export default function FunMode({
   const lowGas = balance != null && balance < MIN_SOL_FOR_CLOSE;
   const blockedByGas = hasWork && lowGas; // amber + disabled alléén als er iets te vegen valt
 
+  // Funnel: één keer per adres melden dat de sweep geblokkeerd is door te weinig SOL.
+  // Dust-wallets hebben vaak bijna geen SOL; dit laat zien hoeveel bezoekers daarop stranden.
+  const gasBlockLogged = useRef<string | null>(null);
+  useEffect(() => {
+    if (!blockedByGas || !address || gasBlockLogged.current === address) return;
+    gasBlockLogged.current = address;
+    track('sweep_blocked_low_sol', { mode: 'fun', accounts: (initialAccounts ?? []).length });
+  }, [blockedByGas, address, initialAccounts]);
+
   if (!isConnected) return null;
 
   // Stap 1: bevestigingsscherm, altijd op een VERSE scan — net als Pro Mode, dat vlak
@@ -129,6 +138,7 @@ export default function FunMode({
   // Stap 2: bouwen → tekenen → simuleren → versturen → pollen
   async function execute() {
     if (!address) return;
+    track('sweep_started', { mode: 'fun' });
     setPhase('working');
     setErrorMsg('');
     setNotice('');
@@ -285,6 +295,7 @@ export default function FunMode({
       console.error(e);
       // Eén bron van waarheid voor de tekst (preflight, cancel, RPC-storing).
       const message = humanizeSweepError(e);
+      trackSweepFailure('fun', e, message);
       logSweepEvent({
         wallet: address, mode: 'fun',
         phase: e instanceof PreflightError ? 'preflight' : 'sign',

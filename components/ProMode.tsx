@@ -19,7 +19,7 @@ import { resolveReferrer, recordReferralPayout, shortAddress } from '@/lib/refer
 import { splitFee } from '@/lib/fees';
 import { formatSol } from '@/lib/pricing';
 import { lowGasNotice } from '@/lib/messages';
-import { track } from '@/lib/analytics';
+import { track, trackSweepFailure } from '@/lib/analytics';
 
 type AnyTx = Transaction | VersionedTransaction;
 type SolanaSigner = {
@@ -340,6 +340,7 @@ export default function ProMode() {
 
   async function execute() {
     if (!address) return;
+    track('sweep_started', { mode: 'pro' });
     setPhase('working');
     setErrorMsg('');
     setSwept(null);
@@ -540,6 +541,7 @@ export default function ProMode() {
       console.error(e);
       // Eén bron van waarheid voor de tekst (preflight, cancel, RPC-storing).
       const message = humanizeSweepError(e);
+      trackSweepFailure('pro', e, message);
       logSweepEvent({
         wallet: address, mode: 'pro',
         phase: e instanceof PreflightError ? 'preflight' : 'sign',
@@ -560,6 +562,18 @@ export default function ProMode() {
     catch { setReferrer(null); }
     setPhase('confirm');
   }
+
+  // Funnel: één keer per adres melden dat er werk is maar te weinig SOL om te vegen.
+  const gasWarnVisible =
+    totals.emptyCount + totals.swapCount + totals.burnCount > 0 &&
+    balance != null &&
+    balance < (swapSel.size > 0 ? MIN_SOL_FOR_SWAP : MIN_SOL_FOR_CLOSE);
+  const gasBlockLogged = useRef<string | null>(null);
+  useEffect(() => {
+    if (!gasWarnVisible || !address || gasBlockLogged.current === address) return;
+    gasBlockLogged.current = address;
+    track('sweep_blocked_low_sol', { mode: 'pro' });
+  }, [gasWarnVisible, address]);
 
   if (!isConnected) return null;
   if ((phase === 'scanning' || phase === 'idle') && !swept) return <p style={muted}>Scanning your wallet…</p>;

@@ -46,3 +46,20 @@ export function track(name: string, props?: EventProps): void {
     /* idem */
   }
 }
+
+/**
+ * Funnel: waarom een sweep na het klikken niet doorging. 'sweep_cancelled' = de gebruiker
+ * weigerde in de wallet; 'sweep_error' = iets anders (preflight, RPC, wallet-methode).
+ * Alleen een korte reden, nooit een adres of een rauwe foutmelding.
+ */
+export function trackSweepFailure(mode: 'fun' | 'pro', e: unknown, message: string): void {
+  if (message === 'You cancelled the signature.') {
+    track('sweep_cancelled', { mode });
+    return;
+  }
+  const code =
+    e && typeof e === 'object' && 'code' in e && typeof (e as { code: unknown }).code === 'string'
+      ? (e as { code: string }).code
+      : 'sweep_failed';
+  track('sweep_error', { mode, code: code.slice(0, 40) });
+}
