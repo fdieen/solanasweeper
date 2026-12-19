@@ -15,7 +15,7 @@ export default function LocaleLanding({ c }: { c: LocaleCopy }) {
   };
   return (
     <InnerLayout>
-      <main lang={c.lang} style={{ maxWidth: 760, margin: '0 auto', padding: '110px 20px 80px', color: '#fff' }}>
+      <section lang={c.lang} style={{ maxWidth: 760, margin: '0 auto', padding: '110px 20px 80px', color: '#fff' }}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
         <div style={{ display: 'flex', gap: 24, alignItems: 'center', flexWrap: 'wrap' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -53,7 +53,7 @@ export default function LocaleLanding({ c }: { c: LocaleCopy }) {
             </div>
           ))}
         </section>
-      </main>
+      </section>
     </InnerLayout>
   );
 }

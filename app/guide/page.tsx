@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     'A plain-English guide to Solana rent and reclaiming locked SOL: what rent is, how to reclaim it, whether it is safe, what you cannot reclaim, and the common mistakes to avoid.',
   keywords: ['Solana guide', 'reclaim SOL', 'Solana rent', 'close token accounts', 'wallet cleaner guide'],
   alternates: { canonical: '/guide' },
-  openGraph: {
+  openGraph: { images: ['/og.png'],
     type: 'website',
     title: 'The Guide to Reclaiming Locked SOL on Solana',
     description: 'What rent is, how to reclaim it, whether it is safe, what you cannot reclaim, and the mistakes to avoid.',

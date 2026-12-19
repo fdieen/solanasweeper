@@ -45,7 +45,14 @@ function subscribe(onChange: () => void): () => void {
   mql.addEventListener('change', onChange);
   // Een extensie die zich ná hydration registreert (Wallet Standard) verbergt de knoppen alsnog.
   window.addEventListener('wallet-standard:register-wallet', onChange);
+  // Extensies injecteren soms pas na de eerste render: nog twee keer kijken, zodat een
+  // geïnstalleerde Phantom/Solflare niet als "Get …" blijft staan.
+  const t1 = window.setTimeout(onChange, 600);
+  const t2 = window.setTimeout(onChange, 2000);
+  window.addEventListener('load', onChange);
   return () => {
+    window.clearTimeout(t1); window.clearTimeout(t2);
+    window.removeEventListener('load', onChange);
     mql.removeEventListener('change', onChange);
     window.removeEventListener('wallet-standard:register-wallet', onChange);
   };

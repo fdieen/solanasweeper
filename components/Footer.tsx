@@ -180,6 +180,11 @@ export default function Footer() {
             </svg>
           </a>
         </div>
+        <p style={{ margin: '0 0 10px', fontSize: '0.78rem', color: 'rgba(255,255,255,0.45)', display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          {[['한국어','/ko'],['Bahasa Indonesia','/id'],['Türkçe','/tr'],['Русский','/ru'],['Nigeria','/ng']].map(([l,h]) => (
+            <a key={h} href={h} style={{ color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>{l}</a>
+          ))}
+        </p>
         <span style={{ fontFamily: 'General Sans, sans-serif', fontSize: '0.75rem', color: 'rgba(255,255,255,0.2)' }}>
           © 2026 SolanaSweeper · Non-custodial
         </span>

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: page.description,
   keywords: page.keywords,
   alternates: { canonical: `/errors/${page.slug}` },
-  openGraph: { type: 'article', title: page.title, description: page.description, url: `/errors/${page.slug}` },
+  openGraph: { images: ['/og.png'], type: 'article', title: page.title, description: page.description, url: `/errors/${page.slug}` },
   twitter: { card: 'summary_large_image', title: page.title, description: page.description },
 };
 
