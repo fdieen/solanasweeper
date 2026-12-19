@@ -16,11 +16,11 @@ export type BlogArticle = {
 export const BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: 'solana-wallet-cleaner-comparison',
-    title: 'SolanaSweeper vs Sol Incinerator vs Unclaimed SOL vs SolWipe',
+    title: '11 Solana Wallet Cleaners Compared: Fees, Dust and No-Connect Checks',
     description:
-      'Four Solana wallet cleaners compared on their own published fees, dust handling and whether you can check before connecting. Includes when a 2% tool leaves you more SOL than we do.',
+      'SolanaSweeper, Sol Incinerator, Unclaimed SOL, Solana Compass, SOLTidy, Refundary, SolDuster, Jupiter and more, compared on their own published fees, dust handling and checking before you connect.',
     datePublished: '2026-12-19',
-    readingTime: '5 min read',
+    readingTime: '6 min read',
   },
   {
     slug: 'solana-rent-step-4-new-accounts-0-00039-sol',

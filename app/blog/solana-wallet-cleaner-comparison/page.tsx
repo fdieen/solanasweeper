@@ -67,7 +67,7 @@ export default function BlogWalletCleanerComparison() {
               lineHeight: 1.1, color: '#fff', margin: '0 0 14px',
             }}
           >
-            SolanaSweeper vs Sol Incinerator vs Unclaimed SOL vs SolWipe
+            11 Solana wallet cleaners compared
           </h1>
           <p
             style={{
@@ -97,53 +97,68 @@ export default function BlogWalletCleanerComparison() {
 
         <div className="guide-prose blog-prose">
           <p>
-            One thing first: we are one of the four tools in this comparison. Most comparisons of
-            Solana wallet cleaners are written by one of the tools, ours included, so treat this
-            as a starting point and check the numbers yourself. Everything below comes from each
-            tool&apos;s own website, read on December 19, 2026. Where a site does not say
+            One thing first: we are one of the tools in this comparison. Most comparisons of Solana
+            wallet cleaners are written by one of the tools, ours included, so treat this as a
+            starting point and check the numbers yourself. Everything below comes from each
+            tool&apos;s own website or docs, read on December 19, 2026. Where a tool does not say
             something, we write &quot;not stated&quot; instead of guessing.
+          </p>
+          <p>
+            That matters more than it sounds. Sol Incinerator&apos;s own comparison lists
+            ClaimYourSol at a 20% fee, while ClaimYourSol&apos;s site mentions a 5% donation.
+            We list what each tool says about itself.
           </p>
 
           <h2>The short version</h2>
           <p>
-            All four close empty token accounts and return the rent deposit. They differ in three
-            places: how the fee is calculated, what happens to dust, and whether you can check a
-            wallet before connecting it.
+            Every tool here closes empty token accounts and returns the rent deposit. They differ
+            in how the fee is calculated, what happens to dust, and whether you can check a wallet
+            before connecting it.
           </p>
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th></th><th>Fee (as published)</th><th>Check without connecting</th><th>Dust</th><th>Token-2022</th></tr>
+                <tr><th>Tool</th><th>Fee (as published)</th><th>Check without connecting</th><th>Dust</th></tr>
               </thead>
               <tbody>
-                <tr><td>SolanaSweeper</td><td>10% of SOL returned, incl. dust sold</td><td>Yes, paste any address</td><td>Swapped to SOL via Jupiter (Pro Mode)</td><td>Yes</td></tr>
-                <tr><td>Sol Incinerator</td><td>~0.00004 SOL per account (~2%)</td><td>Not stated</td><td>Burned in Pro Mode, if you choose</td><td>Yes</td></tr>
-                <tr><td>Unclaimed SOL</td><td>Greater of 2% or rent above 0.002 SOL</td><td>Yes, free preview by address</td><td>Burned before close</td><td>Yes</td></tr>
-                <tr><td>SolWipe</td><td>&quot;A small service fee&quot;, amount not stated</td><td>No, connect to scan</td><td>Not stated</td><td>Not stated</td></tr>
+                <tr><td>SolanaSweeper</td><td>10% of SOL returned, dust sales included</td><td>Yes</td><td>Sold via Jupiter (Pro Mode)</td></tr>
+                <tr><td>Sol Incinerator</td><td>~0.00004 SOL per account (~2%)</td><td>Not stated</td><td>Burned in Pro Mode, if you choose</td></tr>
+                <tr><td>Unclaimed SOL</td><td>Greater of 2% or rent above 0.002 SOL</td><td>Yes</td><td>Burned before close</td></tr>
+                <tr><td>Solana Compass</td><td>10% of SOL reclaimed</td><td>Not stated</td><td>Sold if priced, burn offered if not</td></tr>
+                <tr><td>SOLTidy</td><td>5%, dust sales included</td><td>No, connect to scan</td><td>Sold via Jupiter or burned, your pick</td></tr>
+                <tr><td>Refundary</td><td>15% on rent, 10% on dust sales</td><td>Yes</td><td>Sold, or burned after a 48h vault</td></tr>
+                <tr><td>SolDuster</td><td>10%, 3% on the part above 1 SOL</td><td>Yes</td><td>Burned if under 0.001 SOL</td></tr>
+                <tr><td>Jupiter Rent Reclaim</td><td>Not stated in Jupiter&apos;s docs</td><td>No, inside jup.ag</td><td>Empty accounts only</td></tr>
+                <tr><td>Reclaim SOL</td><td>Not stated, shown per batch</td><td>Yes</td><td>Not stated</td></tr>
+                <tr><td>ClaimYourSol</td><td>5% &quot;donation&quot; plus a service fee</td><td>Not stated</td><td>Not stated</td></tr>
+                <tr><td>SolWipe</td><td>&quot;A small service fee&quot;, amount not stated</td><td>No, connect to scan</td><td>Not stated</td></tr>
               </tbody>
             </table>
           </div>
           <p>
-            Sol Incinerator also covers things the others do not mention: compressed NFTs,
-            editions, domains and LP positions. If that is what you need cleaned, it is the
-            broadest of the four.
+            Some tools reach past token accounts. Sol Incinerator covers compressed NFTs, editions,
+            domains and LP positions. Solana Compass also withdraws surplus rent from accounts you
+            keep open, closes stake and OpenOrders accounts and unwraps wrapped SOL. Reclaim SOL can
+            also withdraw surplus rent without closing. SolanaSweeper does neither of those yet.
           </p>
 
-          <h2>Why our fee is 10% and theirs is 2%</h2>
+          <h2>Why fees range from 2% to 15%</h2>
           <p>
-            Because it is a percentage of a different number. A tool that burns your dust takes
-            its cut of the rent only, up to 0.00204 SOL per account opened before September 2026.
-            The dust itself is destroyed and returns nothing. Pro Mode sells the dust through
-            Jupiter first, so our 10% is taken from the rent plus whatever the dust sold for.
+            Mostly because they are percentages of different numbers. A tool that burns your dust
+            takes its cut of the rent only, up to 0.00204 SOL per account opened before September
+            2026. The dust is destroyed and returns nothing. A tool that sells the dust first,
+            like SolanaSweeper Pro Mode, Solana Compass, SOLTidy or Refundary, takes its fee from
+            the rent plus whatever the dust sold for.
           </p>
           <p>
-            Whether that is a better deal depends entirely on your dust. Take a wallet with 100
-            empty accounts opened before September 2026, holding 0.2039 SOL in rent:
+            Whether selling is the better deal depends entirely on your dust. Take a wallet with
+            100 empty accounts opened before September 2026, holding 0.2039 SOL in rent, and
+            compare a 2% burner with a 10% seller:
           </p>
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th>Your wallet</th><th>2% tool, dust burned</th><th>SolanaSweeper, 10%</th></tr>
+                <tr><th>Your wallet</th><th>2%, dust burned</th><th>10%, dust sold</th></tr>
               </thead>
               <tbody>
                 <tr><td>Rent only, dust worthless</td><td>you keep 0.1999 SOL</td><td>you keep 0.1835 SOL</td></tr>
@@ -154,7 +169,8 @@ export default function BlogWalletCleanerComparison() {
           <p>
             The break-even point is dust worth about 9% of your rent, roughly 0.018 SOL for those
             100 accounts, before price impact. Below that, a 2% tool leaves you more. Above it,
-            selling the dust leaves you more. Thin pools can eat part of a small swap, which{' '}
+            selling leaves you more. SOLTidy sells dust at 5% on the same base, so on those
+            numbers it leaves you more than we do. Thin pools can eat part of a small swap, which{' '}
             <a href="/guide/burn-or-swap-dust">Burn or swap</a>{' '}covers in detail.
           </p>
           <p>
@@ -167,14 +183,10 @@ export default function BlogWalletCleanerComparison() {
           <h2>Checking before you connect</h2>
           <p>
             Connecting a wallet to a site you have never used is the riskiest step in this whole
-            process, and fake &quot;SOL claimer&quot; sites exist precisely to exploit it. Two of
-            the four let you skip it while you look: paste a public address into SolanaSweeper or
-            Unclaimed SOL and you see what is reclaimable using public on-chain data only. A
-            public address cannot be used to move funds.
-          </p>
-          <p>
-            Sol Incinerator&apos;s site describes its scan as happening after you connect, and
-            SolWipe asks you to connect to check for SOL.
+            process, and fake &quot;SOL claimer&quot; sites exist to exploit it. Five of the tools
+            above let you skip it while you look: SolanaSweeper, Unclaimed SOL, Refundary,
+            SolDuster and Reclaim SOL all take a pasted public address and show what is
+            reclaimable from public on-chain data. A public address cannot be used to move funds.
           </p>
 
           <h2>What none of them should ask for</h2>
@@ -196,10 +208,11 @@ export default function BlogWalletCleanerComparison() {
 
           <h2>Which one to use</h2>
           <ul>
-            <li><strong>Many empty accounts, worthless dust:</strong> a 2% tool or the free CLI leaves you the most SOL.</li>
-            <li><strong>Dust with real value:</strong> a tool that sells it instead of burning it, such as SolanaSweeper Pro Mode.</li>
-            <li><strong>You want to look before connecting:</strong> SolanaSweeper or Unclaimed SOL.</li>
-            <li><strong>Compressed NFTs, domains or LP positions:</strong> Sol Incinerator covers the most asset types.</li>
+            <li><strong>Many empty accounts, worthless dust:</strong> a 2% tool such as Sol Incinerator or Unclaimed SOL, or the free CLI.</li>
+            <li><strong>Dust with real value:</strong> a tool that sells it instead of burning it: SOLTidy at 5%, SolanaSweeper or Solana Compass at 10%.</li>
+            <li><strong>You want to look before connecting:</strong> SolanaSweeper, Unclaimed SOL, Refundary, SolDuster or Reclaim SOL.</li>
+            <li><strong>Surplus rent on accounts you keep:</strong> Solana Compass or Reclaim SOL.</li>
+            <li><strong>Compressed NFTs, domains or LP positions:</strong> Sol Incinerator.</li>
           </ul>
           <p>
             Run the same address through two checkers and the totals may differ slightly.{' '}
@@ -209,9 +222,16 @@ export default function BlogWalletCleanerComparison() {
 
           <h2>Sources</h2>
           <p>
-            Each tool&apos;s own website, read on December 19, 2026:{' '}
+            Each tool&apos;s own website or docs, read on December 19, 2026:{' '}
             <a href="https://sol-incinerator.com" rel="noopener nofollow">sol-incinerator.com</a>,{' '}
             <a href="https://unclaimedsol.com" rel="noopener nofollow">unclaimedsol.com</a>,{' '}
+            <a href="https://solanacompass.com/tools/solana-token-account-rent-reclaim" rel="noopener nofollow">solanacompass.com</a>,{' '}
+            <a href="https://soltidy.com" rel="noopener nofollow">soltidy.com</a>,{' '}
+            <a href="https://refundary.app" rel="noopener nofollow">refundary.app</a>,{' '}
+            <a href="https://solduster.com" rel="noopener nofollow">solduster.com</a>,{' '}
+            <a href="https://docs.jup.ag/user-docs/trade/terminal" rel="noopener nofollow">docs.jup.ag</a>,{' '}
+            <a href="https://reclaim.mwh.app" rel="noopener nofollow">reclaim.mwh.app</a>,{' '}
+            <a href="https://claimyoursol.com" rel="noopener nofollow">claimyoursol.com</a>,{' '}
             <a href="https://solwipe.com" rel="noopener nofollow">solwipe.com</a>{' '}and our own{' '}
             <a href="/faq">FAQ</a>. Fees change. If one of these numbers is out of date, tell us
             and we will correct it.
