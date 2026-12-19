@@ -5,6 +5,11 @@ import { useAppKit } from '@reown/appkit/react';
 import { PublicKey } from '@solana/web3.js';
 import { getProxyConnection, scanClosable } from '@/lib/solanaProxy';
 import { summarize, lamportsToSol } from '@/lib/funMode';
+import { scanHoldings, valuateAll } from '@/lib/holdings';
+import { classifyHoldings } from '@/lib/classify';
+import { isPreselectableDust, usdValueOf } from '@/lib/proMode';
+import { SWAP_FEE_PERCENT } from '@/lib/pricing';
+import { track } from '@/lib/analytics';
 
 /**
  * Read-only wallet-preview: plak een Solana-adres → zie hoeveel SOL er te reclaimen
@@ -18,7 +23,29 @@ import { summarize, lamportsToSol } from '@/lib/funMode';
  */
 
 type Status = 'idle' | 'scanning' | 'done' | 'error';
-type Result = { emptyCount: number; grossSol: number; netSol: number };
+type Dust = { count: number; usd: number; sol: number };
+type Result = { emptyCount: number; grossSol: number; netSol: number; dust?: Dust | null };
+
+// Hoogstens zoveel verschillende tokens waarderen in de preview (Jupiter-calls beperken).
+const MAX_DUST_MINTS = 40;
+
+/** Dust die Pro Mode zou verkopen: bekende waarde onder de $10-grens, met een route. */
+async function scanDust(owner: PublicKey): Promise<Dust> {
+  const conn = getProxyConnection();
+  const holdings = (await scanHoldings(conn, owner)).filter((h) => h.amountRaw !== '0' && !h.isNft);
+  const limited = holdings.slice(0, MAX_DUST_MINTS);
+  const vals = await valuateAll(limited);
+  const { swap } = classifyHoldings(limited, vals);
+  let count = 0, usd = 0, lamports = 0;
+  for (const h of swap) {
+    const v = vals.get(h.mint.toBase58());
+    if (!isPreselectableDust(h, v) || !v?.outLamports) continue;
+    count += 1;
+    usd += usdValueOf(h, v) ?? 0;
+    lamports += v.outLamports;
+  }
+  return { count, usd, sol: lamportsToSol(lamports) };
+}
 
 export default function WalletPreview() {
   const { open } = useAppKit();
@@ -62,6 +89,19 @@ export default function WalletPreview() {
       setResult(res);
       currentAddrRef.current = key;
       setStatus('done');
+      // Dust-waarde los ophalen: de rent staat er meteen, de dust volgt.
+      scanDust(owner)
+        .then((dust) => {
+          const full = { ...res, dust };
+          cacheRef.current.set(key, full);
+          if (currentAddrRef.current === key) setResult(full);
+          track('preview_checked', { empty: res.emptyCount, dust_tokens: dust.count });
+        })
+        .catch(() => {
+          const full = { ...res, dust: null };
+          if (currentAddrRef.current === key) setResult(full);
+          track('preview_checked', { empty: res.emptyCount, dust_tokens: -1 });
+        });
     } catch (e) {
       const msg = String((e as { message?: string })?.message ?? e);
       // 429 / rate limit (nu of straks via Upstash) → rustige, aparte melding.
@@ -121,7 +161,7 @@ export default function WalletPreview() {
         no connect needed
       </div>
       <p style={{ margin: '0 0 12px', fontSize: '0.76rem', color: 'rgba(255,255,255,0.6)' }}>
-        See how much SOL is locked in empty token accounts.
+        See the SOL locked in empty accounts and what your dust is worth.
       </p>
 
       <form
@@ -174,47 +214,65 @@ export default function WalletPreview() {
         <p style={{ margin: '12px 0 0', fontSize: '0.82rem', color: 'rgba(255,255,255,0.6)' }}>Scanning on-chain…</p>
       )}
 
-      {status === 'done' && result && (
-        <div style={{ marginTop: '14px' }}>
-          {result.emptyCount === 0 ? (
-            <p style={{ margin: 0, fontSize: '0.9rem', color: 'rgba(255,255,255,0.7)' }}>
-              This wallet is already clean — no empty token accounts.
+      {status === 'done' && result && (() => {
+        const dust = result.dust;
+        const dustSol = dust ? dust.sol * (1 - SWAP_FEE_PERCENT / 100) : 0;
+        const totalKeep = result.netSol + dustSol;
+        const nothing = result.emptyCount === 0 && dust !== undefined && (!dust || dust.count === 0);
+        if (nothing) {
+          return (
+            <p style={{ margin: '14px 0 0', fontSize: '0.9rem', color: 'rgba(255,255,255,0.7)' }}>
+              This wallet is already clean: no empty accounts and no dust to sell.
             </p>
-          ) : (
-            <>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '4px' }}>
-                <span style={{ fontSize: '1.8rem', fontWeight: 700, color: '#14F195', lineHeight: 1 }}>
-                  {result.grossSol.toFixed(4)}
-                </span>
-                <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>SOL</span>
-                <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.45)' }}>reclaimable</span>
-              </div>
-              <p style={{ margin: '0 0 2px', fontSize: '0.85rem', color: 'rgba(255,255,255,0.55)' }}>
-                {result.emptyCount} empty token account{result.emptyCount === 1 ? '' : 's'} can be closed.
-              </p>
-              <p style={{ margin: 0, fontSize: '0.76rem', color: 'rgba(255,255,255,0.4)' }}>
-                ≈ {result.netSol.toFixed(4)} SOL you keep after the 10% fee.
-              </p>
+          );
+        }
+        return (
+          <div style={{ marginTop: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '6px' }}>
+              <span style={{ fontSize: '1.8rem', fontWeight: 700, color: '#14F195', lineHeight: 1 }}>
+                {totalKeep.toFixed(4)}
+              </span>
+              <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>SOL</span>
+              <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.45)' }}>you could get back</span>
+            </div>
+            <Line label={`${result.emptyCount} empty account${result.emptyCount === 1 ? '' : 's'} to close`}
+              value={`${result.netSol.toFixed(4)} SOL`} note="after 10% fee" />
+            {dust === undefined && <Line label="Dust" value="checking value…" />}
+            {dust && dust.count > 0 && (
+              <Line label={`${dust.count} dust token${dust.count === 1 ? '' : 's'} (~$${dust.usd.toFixed(2)}) to sell`}
+                value={`${dustSol.toFixed(4)} SOL`} note={`after ${SWAP_FEE_PERCENT}% fee`} />
+            )}
+            {dust === null && <Line label="Dust" value="could not price, check in Pro Mode" />}
 
-              <button
-                onClick={() => open({ view: 'Connect' })}
-                style={{
-                  marginTop: '14px', width: '100%',
-                  fontFamily: 'General Sans, sans-serif', fontWeight: 600, fontSize: '0.9rem',
-                  background: 'linear-gradient(135deg, #14F195 0%, #9945FF 140%)',
-                  color: '#05140d', border: 'none', borderRadius: '999px',
-                  padding: '12px 20px', cursor: 'pointer',
-                }}
-              >
-                Connect wallet to reclaim
-              </button>
-              <p style={{ margin: '8px 0 0', fontSize: '0.72rem', color: 'rgba(255,255,255,0.4)', textAlign: 'center' }}>
-                Reclaims from your own wallet — connect the one you want to clean.
-              </p>
-            </>
-          )}
-        </div>
-      )}
+            <button
+              onClick={() => { track('preview_connect_click', { has_dust: !!dust && dust.count > 0 }); open({ view: 'Connect' }); }}
+              style={{
+                marginTop: '14px', width: '100%',
+                fontFamily: 'General Sans, sans-serif', fontWeight: 600, fontSize: '0.9rem',
+                background: 'linear-gradient(135deg, #14F195 0%, #9945FF 140%)',
+                color: '#05140d', border: 'none', borderRadius: '999px',
+                padding: '12px 20px', cursor: 'pointer',
+              }}
+            >
+              {dust && dust.count > 0 ? 'Connect wallet to sweep it all' : 'Connect wallet to reclaim'}
+            </button>
+            <p style={{ margin: '8px 0 0', fontSize: '0.72rem', color: 'rgba(255,255,255,0.4)', textAlign: 'center' }}>
+              Estimate. You see every item and sign every transaction in your own wallet.
+            </p>
+          </div>
+        );
+      })()}
+    </div>
+  );
+}
+
+function Line({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: '0.8rem', color: 'rgba(255,255,255,0.6)', padding: '3px 0' }}>
+      <span>{label}</span>
+      <span style={{ textAlign: 'right', color: 'rgba(255,255,255,0.85)', whiteSpace: 'nowrap' }}>
+        {value}{note && <span style={{ display: 'block', fontSize: '0.68rem', color: 'rgba(255,255,255,0.4)' }}>{note}</span>}
+      </span>
     </div>
   );
 }
