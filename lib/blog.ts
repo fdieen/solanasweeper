@@ -48,9 +48,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   },
   {
     slug: 'insufficient-funds-for-rent-solana',
-    title: 'Insufficient Funds for Rent on Solana: How to Fix It',
+    title: 'Insufficient Funds for Rent on Solana? 3 Fixes That Work',
     description:
-      "Seeing 'insufficient funds for rent' or 'InsufficientFundsForRent' in Phantom, Solflare or Jupiter? Here's what Solana rent is, why the error appears even when you have SOL, and three ways to fix it in under a minute.",
+      'Phantom, Solflare or Jupiter says insufficient funds for rent while you still have SOL? Why that happens, and three fixes, one of which gets SOL back.',
     datePublished: '2026-09-07',
     readingTime: '3 min read',
   },

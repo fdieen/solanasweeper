@@ -42,10 +42,10 @@ export const ERROR_PAGES: ErrorPage[] = [
   {
     slug: 'transaction-simulation-failed',
     errorText: 'Transaction simulation failed',
-    title: 'Solana: Transaction Simulation Failed — How to Read the Error',
+    title: 'Solana Transaction Simulation Failed? Find the Real Error',
     h1: 'Transaction simulation failed',
     description:
-      'Simulation failed is not the error, it is the wrapper around one. How to find the actual program error code your wallet is hiding, and what the common ones mean.',
+      'Phantom says simulation failed or insufficient funds? Nothing was sent and no fee was paid. Find the real error code in one click and fix the common ones.',
     keywords: [
       'transaction simulation failed solana', 'insufficient funds simulation failed',
       'simulation failed err 1', 'phantom simulation failed', 'solana simulation error',
@@ -54,7 +54,7 @@ export const ERROR_PAGES: ErrorPage[] = [
     excerpt:
       'Your wallet rejected the transaction before it reached the chain, which is good news: nothing was spent. The useful part is the code hiding behind the message.',
     datePublished: '2026-09-20',
-    dateModified: '2026-09-20',
+    dateModified: '2026-12-19',
     readingTime: '3 min read',
   },
   {
