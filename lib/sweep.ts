@@ -26,6 +26,7 @@ import {
   Connection,
   PublicKey,
   Transaction,
+  VersionedTransaction,
   ComputeBudgetProgram,
   LAMPORTS_PER_SOL,
   type Blockhash,
@@ -210,6 +211,9 @@ export class PreflightError extends Error {
     public code: 'insufficient_sol' | 'simulation_failed' | 'rpc_unavailable',
     msg: string,
     public logs?: string[],
+    /** Technische oorzaak voor sweep_events (nooit in de UI). Zonder dit veld logden we
+     *  bij een preflight-fout alleen de UI-tekst en was niet te zien wát er faalde. */
+    public detail?: string,
   ) {
     super(msg);
     this.name = 'PreflightError';
@@ -241,20 +245,20 @@ function priorityFeeLamports(tx: Transaction): number {
 }
 
 /**
- * Fee van de tx. Faalt getFeeForMessage (RPC down, methode geblokkeerd, blockhash
- * verlopen → value null), dan schatten we zelf: 5000 lamports per handtekening plus
- * de priority fee. Een mislukte schatting mag de sweep niet blokkeren.
+ * Fee van de tx, lokaal berekend: 5000 lamports per handtekening plus de priority fee
+ * uit de ComputeBudget-instructies. Dat is precies hoe het netwerk de fee rekent, dus
+ * getFeeForMessage voegde alleen een RPC-ronde per batch toe — en bij een grote wallet
+ * telden die rondes op tot 429's van de proxy ("Could not estimate fee").
  */
-async function estimateTxFee(connection: Connection, tx: Transaction): Promise<number> {
+function estimateTxFee(tx: Transaction): number {
   const message = tx.compileMessage();
-  const fallback = BASE_FEE_PER_SIGNATURE * message.header.numRequiredSignatures + priorityFeeLamports(tx);
-  try {
-    const feeMsg = await connection.getFeeForMessage(message, 'confirmed');
-    return feeMsg.value ?? fallback;
-  } catch (e) {
-    console.warn('[sweep] getFeeForMessage failed, using fallback estimate', e);
-    return fallback;
-  }
+  return BASE_FEE_PER_SIGNATURE * message.header.numRequiredSignatures + priorityFeeLamports(tx);
+}
+
+/** Korte technische regel voor de logging: programmafout + de relevante logregels. */
+function simDetail(err: unknown, logs: string[]): string {
+  const tail = logs.filter((l) => /error|failed|insufficient|invalid|mismatch/i.test(l)).slice(-2).join(' / ');
+  return [JSON.stringify(err), tail].filter(Boolean).join(' :: ').replace(/\s+/g, ' ').slice(0, 300);
 }
 
 /**
@@ -265,15 +269,22 @@ export async function preflight(
   connection: Connection,
   owner: PublicKey,
   tx: Transaction,
+  opts: { balance?: number } = {},
 ): Promise<void> {
   let balance: number;
-  try {
-    balance = await connection.getBalance(owner, 'processed');
-  } catch (e) {
-    console.error('[sweep] getBalance failed', e);
-    throw new PreflightError('rpc_unavailable', FEE_ESTIMATE_MESSAGE);
+  if (opts.balance !== undefined) {
+    // De planner haalt het saldo één keer op: tijdens het plannen wordt niets verstuurd,
+    // dus het verandert niet. Scheelt één RPC-ronde per batch.
+    balance = opts.balance;
+  } else {
+    try {
+      balance = await connection.getBalance(owner, 'processed');
+    } catch (e) {
+      console.error('[sweep] getBalance failed', e);
+      throw new PreflightError('rpc_unavailable', FEE_ESTIMATE_MESSAGE, undefined, `getBalance: ${errorDetail(e)}`);
+    }
   }
-  const txFee = await estimateTxFee(connection, tx);
+  const txFee = estimateTxFee(tx);
 
   // De sweep brengt zelf SOL binnen, dus alleen de tx-fee + reserve moet er nú al staan.
   if (balance < txFee + MIN_WALLET_RESERVE) {
@@ -284,20 +295,33 @@ export async function preflight(
     );
   }
 
+  // Simuleren met replaceRecentBlockhash: de planner bouwt alle batches met één blockhash
+  // en doet per batch meerdere RPC-rondes. Bij een grote wallet was die blockhash na
+  // 60–90 s verlopen, faalde elke volgende simulatie met BlockhashNotFound, en las de
+  // split-retry dat als een rot account — tot honderden "could not be prepared" per
+  // wallet. De echte blockhash wordt na het plannen toch al vervangen (FunMode/ProMode),
+  // dus hier telt alleen of de instructies kloppen.
+  const vtx = new VersionedTransaction(tx.compileMessage());
   let sim: Awaited<ReturnType<Connection['simulateTransaction']>>;
   try {
-    sim = await connection.simulateTransaction(tx);
+    sim = await connection.simulateTransaction(vtx, {
+      sigVerify: false,
+      replaceRecentBlockhash: true,
+      commitment: 'processed',
+    });
   } catch (e) {
     // Transport/proxy-fout (403 van de allowlist, netwerk, rate-limit) — geen
     // programmafout. Splitsen helpt hier niet; toon één leesbare melding.
     console.error('[sweep] simulateTransaction failed', e);
-    throw new PreflightError('rpc_unavailable', FEE_ESTIMATE_MESSAGE);
+    throw new PreflightError('rpc_unavailable', FEE_ESTIMATE_MESSAGE, undefined, `simulate: ${errorDetail(e)}`);
   }
   if (sim.value.err) {
+    const logs = sim.value.logs ?? [];
     throw new PreflightError(
       'simulation_failed',
-      humanizeSimError(sim.value.err, sim.value.logs ?? []),
-      sim.value.logs ?? undefined,
+      humanizeSimError(sim.value.err, logs),
+      logs,
+      simDetail(sim.value.err, logs),
     );
   }
 }
@@ -365,6 +389,8 @@ export function humanizeSweepError(e: unknown): string {
  */
 export function errorDetail(e: unknown): string {
   try {
+    // PreflightError draagt zijn oorzaak zelf mee; zijn message is al de UI-tekst.
+    if (e instanceof PreflightError && e.detail) return e.detail.replace(/\s+/g, ' ').slice(0, 300);
     const o = (e ?? {}) as { message?: unknown; logs?: unknown; transactionLogs?: unknown };
     const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : JSON.stringify(e);
     const logs = (Array.isArray(o.logs) ? o.logs : Array.isArray(o.transactionLogs) ? o.transactionLogs : []) as string[];
@@ -455,6 +481,16 @@ export async function planFromAccounts(params: {
   const errors: string[] = [];
   const errorDetails: string[] = [];
 
+  // Saldo één keer ophalen voor de hele planning (zie preflight). Faalt dit, dan is de
+  // RPC onbereikbaar en heeft plannen geen zin.
+  let balance: number;
+  try {
+    balance = await connection.getBalance(owner, 'processed');
+  } catch (e) {
+    console.error('[sweep] getBalance failed', e);
+    throw new PreflightError('rpc_unavailable', FEE_ESTIMATE_MESSAGE, undefined, `getBalance: ${errorDetail(e)}`);
+  }
+
   const plan = async (batch: CloseableAccount[], depth = 0): Promise<void> => {
     const fresh = await refreshBatch(connection, batch);
     if (fresh.length === 0) {
@@ -467,7 +503,7 @@ export async function planFromAccounts(params: {
     });
 
     try {
-      await preflight(connection, owner, tx);
+      await preflight(connection, owner, tx, { balance });
     } catch (e) {
       const pe = e as PreflightError;
       // Splitsen lost geen saldo- of RPC-probleem op: direct omhoog.
