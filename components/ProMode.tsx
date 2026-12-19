@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppKitAccount, useAppKitProvider } from '@reown/appkit/react';
 import { PublicKey, Transaction, VersionedTransaction } from '@solana/web3.js';
-import { getProxyConnection, pollConfirm, pollConfirmMany, freshBlockhash, blockhashExpired } from '@/lib/solanaProxy';
+import { getProxyConnection, sendSigned, pollConfirm, pollConfirmMany, freshBlockhash, blockhashExpired } from '@/lib/solanaProxy';
 import { scanHoldings, valuateAll } from '@/lib/holdings';
 import { classifyHoldings, type TokenHolding, type Valuation } from '@/lib/classify';
 import { lamportsToSol, FEE_BPS, MIN_SOL_FOR_CLOSE, MIN_SOL_FOR_SWAP } from '@/lib/funMode';
@@ -223,7 +223,7 @@ export default function ProMode() {
     for (let i = 0; i < signed.length; i++) {
       const labels = labelsPerTx[i] ?? [];
       try {
-        const sig = await conn.sendRawTransaction(signed[i].serialize(), { skipPreflight: false, maxRetries: 3 });
+        const sig = await sendSigned(conn, signed[i].serialize());
         sent.push({ i, sig });
       } catch (e) {
         console.error('tx failed', e);

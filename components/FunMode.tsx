@@ -12,7 +12,7 @@ import {
   type ClosableAccount,
   type Summary,
 } from '@/lib/funMode';
-import { getProxyConnection, scanClosable, freshBlockhash, blockhashExpired, pollConfirmMany } from '@/lib/solanaProxy';
+import { getProxyConnection, sendSigned, scanClosable, freshBlockhash, blockhashExpired, pollConfirmMany } from '@/lib/solanaProxy';
 import {
   planSweep, humanizeSweepError, humanizeSendError, withErrorDetail, PreflightError, BLOCKHASH_EXPIRED_MESSAGE,
 } from '@/lib/sweep';
@@ -222,10 +222,7 @@ export default function FunMode({
       for (let i = 0; i < signed.length; i++) {
         const planned = batches[i].length;
         try {
-          const sig = await conn.sendRawTransaction(signed[i].serialize(), {
-            skipPreflight: false,
-            maxRetries: 3,
-          });
+          const sig = await sendSigned(conn, signed[i].serialize());
           sent.push({ i, sig });
         } catch (e) {
           console.error('Batch failed', e);

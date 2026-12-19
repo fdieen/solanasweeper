@@ -9,7 +9,7 @@ import {
   createAssociatedTokenAccountIdempotentInstruction,
 } from '@solana/spl-token';
 import InnerLayout from '@/components/InnerLayout';
-import { getProxyConnection, pollConfirm } from '@/lib/solanaProxy';
+import { getProxyConnection, pollConfirm, sendSigned } from '@/lib/solanaProxy';
 
 // Fee-wallet die de Jupiter swap-fee ontvangt. Het fee-account is zijn wSOL-ATA; dat moet
 // on-chain bestaan, anders faalt elke swap met platformFee. Iedereen mag een ATA voor een
@@ -68,7 +68,7 @@ export default function FeeAccountPage() {
         const m = e instanceof Error ? e.message : String(e);
         if (!/not supported|unsupported method|method not|is not a function/i.test(m) || !signer.signTransaction) throw e;
         const signed = await signer.signTransaction(tx);
-        s = await conn.sendRawTransaction(signed.serialize(), { skipPreflight: true, maxRetries: 5 });
+        s = await sendSigned(conn, signed.serialize());
       }
       setSig(s);
       const ok = await pollConfirm(conn, s, { lastValidBlockHeight });
