@@ -121,7 +121,7 @@ export default function Footer() {
 
           {/* TikTok */}
           <a
-            href="https://www.tiktok.com/@solanasweeperofficial"
+            href="https://www.tiktok.com/@solanasweeper.off"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Follow SolanaSweeper on TikTok"
