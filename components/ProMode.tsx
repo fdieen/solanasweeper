@@ -13,7 +13,7 @@ import {
   BLOCKHASH_EXPIRED_MESSAGE, type CloseableAccount, type SkipReason,
 } from '@/lib/sweep';
 import { logSweepEvent, logSkipsByReason } from '@/lib/events';
-import { buildBurnBatches, filterBurnSafe } from '@/lib/proMode';
+import { buildBurnBatches, filterBurnSafe, isPreselectableDust, usdValueOf, DUST_PRESELECT_MAX_USD } from '@/lib/proMode';
 import { getQuote, buildSwapTransaction } from '@/lib/jupiter';
 import { resolveReferrer, recordReferralPayout, shortAddress } from '@/lib/referral';
 import { splitFee } from '@/lib/fees';
@@ -124,7 +124,9 @@ export default function ProMode() {
       setNft(buckets.nft);
       setValuations(vals);
       // Swap voorgevinkt (waarde behouden); burn/nft leeg laten
-      setSwapSel(new Set(buckets.swap.map(key)));
+      // Alleen dust (< $10, bekende prijs) vooraf aanvinken; posities en onbekende
+      // waarde laat de gebruiker zelf aanvinken.
+      setSwapSel(new Set(buckets.swap.filter((h) => isPreselectableDust(h, vals.get(h.mint.toBase58()))).map(key)));
       setBurnSel(new Set());
       setNftSel(new Set());
       setAckPermanent(false);
@@ -608,6 +610,15 @@ export default function ProMode() {
                 // leest als waardeloos. De swap wordt bij het bouwen overgeslagen als er dan
                 // nog steeds geen route is.
                 return out ? `~${lamportsToSol(out).toFixed(4)} SOL` : 'value unknown';
+              })()}
+              warning={(() => {
+                const v = valuations.get(h.mint.toBase58());
+                const usd = usdValueOf(h, v);
+                if (usd != null && usd >= DUST_PRESELECT_MAX_USD) {
+                  return `Worth about $${Math.round(usd).toLocaleString('en-US')}. This is not dust. Selling it here costs a ${FEE_BPS / 100}% fee.`;
+                }
+                if (usd == null) return 'Value unknown, so not selected. Tick it only if you want to sell it.';
+                return undefined;
               })()} />
           ))}
         </Section>
@@ -837,13 +848,20 @@ function ToggleRow({ checked, onToggle, children }: { checked: boolean; onToggle
   );
 }
 
-function Row({ h, checked, onToggle, right }: { h: TokenHolding; checked: boolean; onToggle: () => void; right?: string }) {
+function Row({ h, checked, onToggle, right, warning }: { h: TokenHolding; checked: boolean; onToggle: () => void; right?: string; warning?: string }) {
   return (
-    <ToggleRow checked={checked} onToggle={onToggle}>
-      {h.image ? <img src={h.image} alt="" width={20} height={20} style={{ borderRadius: '50%' }} /> : <span style={dot} />}
-      <span style={{ flex: 1, fontSize: '0.82rem', color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.name || shortMint(h.mint)}</span>
-      {right && <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.55)' }}>{right}</span>}
-    </ToggleRow>
+    <div>
+      <ToggleRow checked={checked} onToggle={onToggle}>
+        {h.image ? <img src={h.image} alt="" width={20} height={20} style={{ borderRadius: '50%' }} /> : <span style={dot} />}
+        <span style={{ flex: 1, fontSize: '0.82rem', color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.name || shortMint(h.mint)}</span>
+        {right && <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.55)' }}>{right}</span>}
+      </ToggleRow>
+      {warning && (
+        <p style={{ margin: '2px 0 6px 28px', fontSize: '0.72rem', lineHeight: 1.4, color: checked ? '#FFB86B' : 'rgba(255,255,255,0.45)' }}>
+          {warning}
+        </p>
+      )}
+    </div>
   );
 }
 
