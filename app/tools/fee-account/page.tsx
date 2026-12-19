@@ -18,7 +18,10 @@ const FEE_OWNER = new PublicKey('Gf9BqLToisFi27X6Y1qMavKEq4jkQ7U6NRi3c4pEpA6x');
 const FEE_ACCOUNT = getAssociatedTokenAddressSync(NATIVE_MINT, FEE_OWNER);
 const CONFIGURED = process.env.NEXT_PUBLIC_JUP_FEE_ACCOUNT || '';
 
-type SolanaSigner = { signTransaction?: (tx: Transaction) => Promise<Transaction> };
+type SolanaSigner = {
+  signTransaction?: (tx: Transaction) => Promise<Transaction>;
+  signAndSendTransaction?: (tx: Transaction) => Promise<string>;
+};
 type Status = 'checking' | 'missing' | 'exists' | 'working' | 'error';
 
 export default function FeeAccountPage() {
@@ -45,18 +48,28 @@ export default function FeeAccountPage() {
   async function create() {
     if (!address) return;
     const signer = walletProvider as SolanaSigner;
-    if (!signer?.signTransaction) { setStatus('error'); setMsg('This wallet cannot sign transactions.'); return; }
+    if (!signer?.signTransaction && !signer?.signAndSendTransaction) { setStatus('error'); setMsg('This wallet cannot sign transactions.'); return; }
     setStatus('working');
     setMsg('');
     try {
       const conn = getProxyConnection();
       const payer = new PublicKey(address);
-      const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
+      // Blockhash pas ophalen vlak voor het tekenen; finalized is op elke RPC-node bekend.
+      const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('finalized');
       const tx = new Transaction({ feePayer: payer, blockhash, lastValidBlockHeight }).add(
         createAssociatedTokenAccountIdempotentInstruction(payer, FEE_ACCOUNT, FEE_OWNER, NATIVE_MINT),
       );
-      const signed = await signer.signTransaction(tx);
-      const s = await conn.sendRawTransaction(signed.serialize());
+      let s: string;
+      try {
+        // Wallet tekent én verstuurt zelf (Phantom ververst zo nodig zelf de blockhash).
+        if (!signer.signAndSendTransaction) throw new Error('not supported by the wallet');
+        s = await signer.signAndSendTransaction(tx);
+      } catch (e) {
+        const m = e instanceof Error ? e.message : String(e);
+        if (!/not supported|unsupported method|method not|is not a function/i.test(m) || !signer.signTransaction) throw e;
+        const signed = await signer.signTransaction(tx);
+        s = await conn.sendRawTransaction(signed.serialize(), { skipPreflight: true, maxRetries: 5 });
+      }
       setSig(s);
       const ok = await pollConfirm(conn, s, { lastValidBlockHeight });
       if (!ok) throw new Error('Transaction was not confirmed. Check it on Solscan and try again.');
