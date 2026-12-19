@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { useAppKit, useAppKitAccount } from '@reown/appkit/react';
 import { track } from '@/lib/analytics';
 
 /**
@@ -50,8 +51,19 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-const getSnapshot = () => window.matchMedia(MOBILE_QUERY).matches && !hasInjectedProvider();
-const getServerSnapshot = () => false;
+/**
+ * Snapshot als string (stabiel voor useSyncExternalStore):
+ * 'mobile'       → mobiel zonder provider: deeplinks naar de in-app browser
+ * 'desktop:PS'   → desktop; P/S = 1 als Phantom/Solflare-extensie aanwezig is
+ * ''             → niets tonen (mobiel mét provider: de connect-knop werkt al)
+ */
+function getSnapshot(): string {
+  const mobile = window.matchMedia(MOBILE_QUERY).matches;
+  if (mobile) return hasInjectedProvider() ? '' : 'mobile';
+  const w = window as InjectedWindow;
+  return `desktop:${w.phantom?.solana ? 1 : 0}${w.solflare ? 1 : 0}`;
+}
+const getServerSnapshot = () => '';
 
 /** Deeplink naar de in-app browser van de wallet, met onze volledige URL erin. */
 function deeplink(base: string): string {
@@ -61,8 +73,13 @@ function deeplink(base: string): string {
 }
 
 export default function OpenInWalletButtons() {
-  const show = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  if (!show) return null;
+  const mode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { open } = useAppKit();
+  const { isConnected } = useAppKitAccount();
+  if (!mode || isConnected) return null;
+  if (mode.startsWith('desktop')) {
+    return <DesktopWalletButtons hasPhantom={mode[8] === '1'} hasSolflare={mode[9] === '1'} onConnect={() => open({ view: 'Connect' })} />;
+  }
 
   return (
     <div
@@ -109,6 +126,44 @@ export default function OpenInWalletButtons() {
         <FlareIcon />
         Solflare
       </a>
+    </div>
+  );
+}
+
+/**
+ * Desktop: geïnstalleerde extensie → direct verbinden; niet geïnstalleerd → downloadpagina
+ * van de wallet zelf, zodat een nieuwe gebruiker niet vastloopt op een lege connect-lijst.
+ */
+function DesktopWalletButtons({ hasPhantom, hasSolflare, onConnect }: { hasPhantom: boolean; hasSolflare: boolean; onConnect: () => void }) {
+  const base: React.CSSProperties = {
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+    minHeight: '42px', padding: '10px 16px', flex: 1,
+    fontFamily: 'General Sans, sans-serif', fontWeight: 600, fontSize: '0.86rem',
+    color: '#fff', textDecoration: 'none', cursor: 'pointer',
+    background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: '999px',
+  };
+  const item = (name: 'Phantom' | 'Solflare', installed: boolean, icon: React.ReactNode, url: string) => installed ? (
+    <button key={name} type="button" style={{ ...base, background: name === 'Phantom' ? 'rgba(153,69,255,0.16)' : base.background }}
+      onClick={() => { track('desktop_wallet_click', { wallet: name.toLowerCase(), installed: true }); onConnect(); }}>
+      {icon}Connect {name}
+    </button>
+  ) : (
+    <a key={name} href={url} target="_blank" rel="noopener noreferrer" style={base}
+      onClick={() => track('desktop_wallet_click', { wallet: name.toLowerCase(), installed: false })}>
+      {icon}Get {name}
+    </a>
+  );
+  return (
+    <div style={{ width: '100%', maxWidth: '360px', marginBottom: '12px' }}>
+      <div style={{ display: 'flex', gap: '8px' }}>
+        {item('Phantom', hasPhantom, <GhostIcon />, 'https://phantom.com/download')}
+        {item('Solflare', hasSolflare, <FlareIcon />, 'https://solflare.com/download')}
+      </div>
+      {!hasPhantom && !hasSolflare && (
+        <p style={{ margin: '6px 0 0', fontSize: '0.74rem', color: 'rgba(255,255,255,0.45)', textAlign: 'center' }}>
+          No wallet yet? Install one, then come back. Or check any wallet below without connecting.
+        </p>
+      )}
     </div>
   );
 }

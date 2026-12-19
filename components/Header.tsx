@@ -26,6 +26,12 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none" />
     </svg>
   ),
+  video: (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <path d="M10 9.2v5.6l4.6-2.8z" fill="currentColor" stroke="none" />
+    </svg>
+  ),
   map: (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 4L4 6v14l5-2 6 2 5-2V4l-5 2-6-2z" />
@@ -71,6 +77,7 @@ const MENU: { title: string; items: { label: string; href: string; icon: string 
       { label: 'Blog', href: '/blog', icon: 'blog' },
       { label: 'Safety', href: '/safety', icon: 'shield' },
       { label: 'FAQ', href: '/faq', icon: 'faq' },
+      { label: 'Videos', href: '/videos', icon: 'video' },
     ],
   },
   {
@@ -119,6 +126,7 @@ export default function Header() {
             { label: 'Blog', href: '/blog' },
             { label: 'Safety', href: '/safety' },
             { label: 'FAQ', href: '/faq' },
+            { label: 'Videos', href: '/videos' },
             { label: 'Roadmap', href: '/roadmap' },
             { label: 'Founders', href: '/founders' },
           ].map(({ label, href }) => (
