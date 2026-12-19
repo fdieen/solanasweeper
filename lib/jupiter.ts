@@ -7,54 +7,84 @@ export const SOL_MINT = 'So11111111111111111111111111111111111111112';
 // vóór we erop vertrouwen; anders verlagen we deze constante.
 export const PLATFORM_FEE_BPS = 1000;
 
-const QUOTE_URL = 'https://quote-api.jup.ag/v6/quote';
-const SWAP_URL = 'https://quote-api.jup.ag/v6/swap';
-const PRICE_URL = 'https://api.jup.ag/price/v2';
+// Jupiter weigert een swap met platformFee zonder feeAccount ("feeAccount is required for
+// swap with platformFee"). Zonder geconfigureerd fee-account vragen we dus een quote
+// zónder fee, zodat de swap van de gebruiker niet stil faalt.
+const FEE_ACCOUNT_CONFIGURED = Boolean(process.env.NEXT_PUBLIC_JUP_FEE_ACCOUNT);
+
+// Jupiter heeft quote-api.jup.ag/v6 (DNS weg) en price/v2 (HTTP-fout) uitgefaseerd. Elke
+// quote en prijs faalde daardoor stil, waardoor alles met een saldo — ook USDC — als
+// waardeloos in de burn-bak viel en Pro Mode-swaps nooit een route vonden.
+// lite-api.jup.ag is het keyless endpoint met dezelfde paden als api.jup.ag (dat een
+// API-key wil). Live getest 2026-12-19: price/v3 en swap/v1/quote antwoorden zonder key.
+const QUOTE_URL = 'https://lite-api.jup.ag/swap/v1/quote';
+const SWAP_URL = 'https://lite-api.jup.ag/swap/v1/swap';
+const PRICE_URL = 'https://lite-api.jup.ag/price/v3';
 
 export type Quote = { outAmount: string; [k: string]: unknown };
 
-/** Haal een swap-quote (token → SOL). null = geen route. */
+/** Uitkomst van een opvraag: `failed` = Jupiter gaf geen bruikbaar antwoord (netwerk, 5xx,
+ *  429, 401/403/404) — dat is iets anders dan "geen route" of "geen prijs". */
+type Lookup<T> = { value: T | null; failed: boolean };
+
+async function fetchQuote(inputMint: string, amountRaw: string, slippageBps: number): Promise<Lookup<Quote>> {
+  if (inputMint === SOL_MINT) return { value: null, failed: false };
+  const url =
+    `${QUOTE_URL}?inputMint=${inputMint}&outputMint=${SOL_MINT}` +
+    `&amount=${amountRaw}&slippageBps=${slippageBps}` +
+    (FEE_ACCOUNT_CONFIGURED ? `&platformFeeBps=${PLATFORM_FEE_BPS}` : '');
+  try {
+    const res = await fetch(url);
+    // 400 = Jupiter zegt inhoudelijk nee (geen route, niet verhandelbaar): een echt antwoord.
+    if (res.status === 400) return { value: null, failed: false };
+    if (!res.ok) return { value: null, failed: true };
+    const q = await res.json();
+    if (!q || q.error || !q.outAmount || q.outAmount === '0') return { value: null, failed: false };
+    return { value: q as Quote, failed: false };
+  } catch {
+    return { value: null, failed: true };
+  }
+}
+
+/** Haal een swap-quote (token → SOL). null = geen route (of opvraag mislukt). */
 export async function getQuote(
   inputMint: string,
   amountRaw: string,
   slippageBps = 100
 ): Promise<Quote | null> {
-  if (inputMint === SOL_MINT) return null;
-  const url =
-    `${QUOTE_URL}?inputMint=${inputMint}&outputMint=${SOL_MINT}` +
-    `&amount=${amountRaw}&slippageBps=${slippageBps}&platformFeeBps=${PLATFORM_FEE_BPS}`;
+  return (await fetchQuote(inputMint, amountRaw, slippageBps)).value;
+}
+
+async function fetchPrice(mint: string): Promise<Lookup<number>> {
   try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const q = await res.json();
-    if (!q || q.error || !q.outAmount || q.outAmount === '0') return null;
-    return q as Quote;
+    const res = await fetch(`${PRICE_URL}?ids=${mint}`);
+    if (!res.ok) return { value: null, failed: true };
+    const j = await res.json();
+    // V3: { [mint]: { usdPrice, ... } }. Ontbreekt de mint, dan heeft Jupiter geen prijs.
+    const p = j?.[mint]?.usdPrice;
+    return { value: typeof p === 'number' && p > 0 ? p : null, failed: false };
   } catch {
-    return null;
+    return { value: null, failed: true };
   }
 }
 
 /** Bekende prijs (USD) of null. */
 export async function getPrice(mint: string): Promise<number | null> {
-  try {
-    const res = await fetch(`${PRICE_URL}?ids=${mint}`);
-    if (!res.ok) return null;
-    const j = await res.json();
-    const p = j?.data?.[mint]?.price;
-    return p ? Number(p) : null;
-  } catch {
-    return null;
-  }
+  return (await fetchPrice(mint)).value;
 }
 
 /** Waardebepaling van een mint: route + prijs. inTokenList optioneel (v2). */
 export async function valuateMint(mint: string, amountRaw: string): Promise<Valuation> {
-  const [quote, price] = await Promise.all([getQuote(mint, amountRaw), getPrice(mint)]);
+  const [quote, price] = await Promise.all([fetchQuote(mint, amountRaw, 100), fetchPrice(mint)]);
   return {
-    hasRoute: quote != null,
-    hasPrice: price != null && price > 0,
+    hasRoute: quote.value != null,
+    hasPrice: price.value != null,
     inTokenList: false,
-    outLamports: quote ? Number(quote.outAmount) : undefined,
+    outLamports: quote.value ? Number(quote.value.outAmount) : undefined,
+    usdPrice: price.value ?? undefined,
+    // Alleen als béíde opvragen een echt antwoord gaven weten we dat een token waardeloos
+    // is. Anders is het onbekend, en onbekend wordt nooit burn (zie hasValue).
+    unchecked: quote.failed || price.failed,
   };
 }
 

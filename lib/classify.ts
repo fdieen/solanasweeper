@@ -38,7 +38,21 @@ export type Valuation = {
   hasPrice: boolean;    // bekende prijs (Jupiter Price API)
   inTokenList: boolean; // staat in een (geverifieerde) tokenlijst
   outLamports?: number;
+  usdPrice?: number;    // prijs per token (Jupiter Price V3), voor de UI
+  /** De waardebepaling kreeg geen antwoord van Jupiter: waarde onbekend. */
+  unchecked?: boolean;
 };
+
+/**
+ * Tokens die nooit verbrand mogen worden, wat de prijs-API ook zegt: stablecoins en
+ * wrapped SOL. Laatste vangnet voor als de waardebepaling ooit weer stil faalt.
+ */
+export const NEVER_BURN_MINTS = new Set<string>([
+  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', // USDC
+  'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', // USDT
+  'So11111111111111111111111111111111111111112',  // wrapped SOL
+  '2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo', // PYUSD
+]);
 
 export type Category =
   | 'empty'           // amount 0 → Fun Mode (sluiten)
@@ -49,9 +63,13 @@ export type Category =
   | 'skip-close-locked' // vreemde closeAuthority → close faalt altijd (0x4)
   | 'skip-compressed';// compressed NFT → v1 uitgesloten
 
-/** Een token heeft waarde zodra er een route, prijs, óf tokenlijst-vermelding is. */
+/**
+ * Een token heeft waarde zodra er een route, prijs, óf tokenlijst-vermelding is.
+ * Fail-safe: geen waardebepaling, of een die geen antwoord kreeg, telt als waarde.
+ * Liever een token dat we niet kunnen swappen dan een token dat we ten onrechte burnen.
+ */
 export function hasValue(v: Valuation | undefined): boolean {
-  if (!v) return false;
+  if (!v || v.unchecked) return true;
   return Boolean(v.hasRoute || v.hasPrice || v.inTokenList);
 }
 
@@ -69,6 +87,7 @@ export function classifyToken(h: TokenHolding, v: Valuation | undefined): Catego
   if (h.closeLocked && (h.amountRaw === '0' || h.isNft || !hasValue(v))) return 'skip-close-locked';
   if (h.amountRaw === '0') return 'empty';      // Fun Mode
   if (h.isNft) return 'nft';                    // NFT → opt-in burn, nooit swap
+  if (NEVER_BURN_MINTS.has(h.mint.toBase58())) return 'swap';
   if (hasValue(v)) return 'swap';               // WAARDE → nooit burnen
   return 'burn';                                 // junk → opt-in burn-kandidaat
 }
