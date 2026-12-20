@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import InnerLayout from '@/components/InnerLayout';
@@ -13,17 +14,20 @@ export const revalidate = 600;
 
 type Props = { params: Promise<{ wallet: string }> };
 
-async function load(wallet: string): Promise<WalletSummary | null> {
+// cache(): generateMetadata en de pagina delen één scan per request.
+const load = cache(async (wallet: string): Promise<WalletSummary | null> => {
   const pk = parseWallet(wallet);
   if (!pk) return null;
   try { return await summarizeWallet(pk); } catch { return null; }
-}
+});
+
+const dustCount = (s: WalletSummary) => s.dust?.count ?? 0;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { wallet } = await params;
   const s = await load(wallet);
-  const title = s && s.deadCount + s.surplusCount > 0
-    ? `${s.netSol.toFixed(4)} SOL locked in this wallet (${s.deadCount} dead tokens)`
+  const title = s && s.deadCount + s.surplusCount + dustCount(s) > 0
+    ? `${s.totalSol.toFixed(4)} SOL locked in this wallet (${s.deadCount} dead tokens)`
     : 'Check your Solana wallet for locked SOL';
   return {
     title,
@@ -39,7 +43,7 @@ export default async function CheckPage({ params }: Props) {
   const s = await load(wallet);
   const valid = !!parseWallet(wallet);
   if (!valid) notFound();
-  const has = !!s && s.deadCount + s.surplusCount > 0;
+  const has = !!s && s.deadCount + s.surplusCount + dustCount(s) > 0;
 
   return (
     <InnerLayout>
@@ -61,33 +65,47 @@ export default async function CheckPage({ params }: Props) {
                 ? `RIP ${s.deadCount} dead token${s.deadCount === 1 ? '' : 's'} 🪦 in wallet ${shortWallet(s.wallet)}`
                 : `Wallet ${shortWallet(s.wallet)}`}
             </p>
-            <h1 style={{ ...h1, fontSize: '3rem', color: '#14F195', margin: '4px 0' }}>{s.netSol.toFixed(4)} SOL</h1>
+            <h1 style={{ ...h1, fontSize: '3rem', color: '#14F195', margin: '4px 0' }}>{s.totalSol.toFixed(4)} SOL</h1>
             <p style={p}>
-              still locked{s.surplusCount > 0 ? `, incl. surplus rent from ${s.surplusCount} token${s.surplusCount === 1 ? '' : 's'} still held` : ''}.
-              Any dust on top can be sold too. SOL-E digs it all up in one sweep.
+              {breakdown(s)}. SOL-E digs it all up in one sweep.
             </p>
           </>
         )}
+        {/* Delen direct onder het bedrag: daar is de impuls het grootst. */}
+        {s && <ShareButtons wallet={s.wallet} netSol={s.totalSol} deadCount={s.deadCount} />}
 
         {/* Eigen wallet checken zonder deze pagina te verlaten: kortste pad naar een sweep. */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 28, textAlign: 'left' }}>
+        <h2 style={{ ...h1, fontSize: '1.3rem', marginTop: 40 }}>What&apos;s locked in yours?</h2>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4, textAlign: 'left' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <WalletPreview />
+            <div style={{ height: 18 }} />
             {/* Na verbinden verschijnt hier de sweep-kaart; geen omweg via de homepage. */}
             <OpenInWalletButtons />
             <ConnectWalletButton />
             <WalletScan />
-            <div style={{ height: 14 }} />
-            <WalletPreview />
           </div>
         </div>
         <p style={{ marginTop: 14 }}><Link href="/" style={{ color: '#14F195' }}>How SolanaSweeper works</Link></p>
-        {s && <ShareButtons wallet={s.wallet} netSol={s.netSol} deadCount={s.deadCount} />}
-        <p style={{ ...p, fontSize: '0.8rem', marginTop: 28, color: 'rgba(255,255,255,0.4)' }}>
+        <p style={{ ...p, fontSize: '0.8rem', marginTop: 28, color: 'rgba(255,255,255,0.6)' }}>
           Read-only check from public on-chain data. To sweep, connect your own wallet: you see every item and sign every transaction yourself.
         </p>
       </section>
     </InnerLayout>
   );
+}
+
+/** Uitsplitsing onder het bedrag: rent, surplus en dust (na fees, zoals de checker). */
+function breakdown(s: WalletSummary): string {
+  const parts: string[] = [];
+  if (s.deadCount + s.surplusCount > 0) {
+    parts.push(`${s.netSol.toFixed(4)} SOL rent${s.surplusCount > 0 ? ` (incl. surplus rent from ${s.surplusCount} token${s.surplusCount === 1 ? '' : 's'} still held)` : ''}`);
+  }
+  if (s.dust && s.dust.count > 0) {
+    parts.push(`${s.dust.sol.toFixed(4)} SOL from selling ${s.dust.count} dust token${s.dust.count === 1 ? '' : 's'}`);
+  }
+  const lead = `Still locked, after fees: ${parts.join(' + ')}`;
+  return s.dust ? lead : `${lead}. Any dust on top can be sold too`;
 }
 
 const h1: React.CSSProperties = { fontFamily: 'General Sans, sans-serif', fontSize: '1.7rem', fontWeight: 700, margin: '0 0 8px' };

@@ -168,7 +168,7 @@ function DesktopWalletButtons({ hasPhantom, hasSolflare, onConnect }: { hasPhant
       {!hasPhantom && !hasSolflare && (
         <p style={{ margin: '6px 0 0', fontSize: '0.74rem', color: 'rgba(255,255,255,0.55)', textAlign: 'center' }}>
           No wallet extension yet?{' '}
-          <a href="https://phantom.com/download" target="_blank" rel="noopener noreferrer" style={{ color: '#14F195' }}>Get Phantom</a>, or check any wallet below without connecting.
+          <a href="https://phantom.com/download" target="_blank" rel="noopener noreferrer" style={{ color: '#14F195' }}>Get Phantom</a>, or check any wallet here without connecting.
         </p>
       )}
     </div>

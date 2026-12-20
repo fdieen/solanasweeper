@@ -1,6 +1,10 @@
 import { Connection, PublicKey } from '@solana/web3.js';
 import { scanClosable } from './solanaProxy';
 import { summarize, lamportsToSol } from './funMode';
+import { scanHoldings, valuateAll } from './holdings';
+import { classifyHoldings } from './classify';
+import { isPreselectableDust, usdValueOf } from './proMode';
+import { SWAP_FEE_PERCENT } from './pricing';
 
 /** Samenvatting van een wallet voor deelpagina's, OG-afbeeldingen en de Telegram-bot. Alleen lezen. */
 export type WalletSummary = {
@@ -11,7 +15,37 @@ export type WalletSummary = {
   surplusCount: number;
   /** SOL die je terugkrijgt na de 10% fee (rent + surplus, zonder dust). */
   netSol: number;
+  /** Dust die Pro Mode zou verkopen (zelfde logica als de checker); null = niet te prijzen. */
+  dust: { count: number; usd: number; sol: number } | null;
+  /** netSol + dust-SOL na swap-fee: hetzelfde totaal als de checker toont. */
+  totalSol: number;
 };
+
+// Zelfde grens als MAX_DUST_MINTS in components/WalletPreview.tsx (Jupiter-calls beperken).
+const MAX_DUST_MINTS = 40;
+// Dust is een extraatje: duurt Jupiter te lang, dan tonen we alleen de rent.
+const DUST_TIMEOUT_MS = 8000;
+
+/** Spiegel van scanDust in components/WalletPreview.tsx, server-side. Alleen lezen. */
+async function scanDust(conn: Connection, owner: PublicKey): Promise<WalletSummary['dust']> {
+  const holdings = (await scanHoldings(conn, owner)).filter((h) => h.amountRaw !== '0' && !h.isNft);
+  const limited = holdings.slice(0, MAX_DUST_MINTS);
+  const vals = await valuateAll(limited);
+  const { swap } = classifyHoldings(limited, vals);
+  let count = 0, usd = 0, lamports = 0;
+  for (const h of swap) {
+    const v = vals.get(h.mint.toBase58());
+    if (!isPreselectableDust(h, v) || !v?.outLamports) continue;
+    count += 1;
+    usd += usdValueOf(h, v) ?? 0;
+    lamports += v.outLamports;
+  }
+  return { count, usd, sol: lamportsToSol(lamports) * (1 - SWAP_FEE_PERCENT / 100) };
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([p.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
+}
 
 export function parseWallet(raw: string): PublicKey | null {
   try {
@@ -25,13 +59,19 @@ export function parseWallet(raw: string): PublicKey | null {
 export async function summarizeWallet(owner: PublicKey): Promise<WalletSummary> {
   const url = process.env.HELIUS_RPC_URL || 'https://api.mainnet-beta.solana.com';
   const conn = new Connection(url, { commitment: 'confirmed', disableRetryOnRateLimit: true });
-  const found = await scanClosable(conn, owner);
+  const [found, dust] = await Promise.all([
+    scanClosable(conn, owner),
+    withTimeout(scanDust(conn, owner), DUST_TIMEOUT_MS, null),
+  ]);
   const surplusCount = found.filter((a) => a.excess).length;
+  const netSol = lamportsToSol(summarize(found).netLamports);
   return {
     wallet: owner.toBase58(),
     deadCount: found.length - surplusCount,
     surplusCount,
-    netSol: lamportsToSol(summarize(found).netLamports),
+    netSol,
+    dust,
+    totalSol: netSol + (dust?.sol ?? 0),
   };
 }
 
