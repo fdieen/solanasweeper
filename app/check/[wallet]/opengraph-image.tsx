@@ -21,15 +21,18 @@ export default async function Image({ params }: { params: Promise<{ wallet: stri
     try {
       const s = await summarizeWallet(pk);
       who = shortWallet(s.wallet);
-      if (s.deadCount + s.surplusCount === 0) {
+      const dust = s.dust?.count ?? 0;
+      if (s.deadCount + s.surplusCount + dust === 0) {
         big = 'Squeaky clean';
         line1 = 'No dead tokens, no stuck rent.';
         line2 = 'Rare. Respect.';
       } else {
-        big = `${s.netSol.toFixed(4)} SOL`;
+        big = `${s.totalSol.toFixed(4)} SOL`;
         line1 = s.deadCount > 0
           ? `RIP ${s.deadCount} dead token${s.deadCount === 1 ? '' : 's'} 🪦`
-          : `${s.surplusCount} bag${s.surplusCount === 1 ? '' : 's'} holding extra rent`;
+          : s.surplusCount > 0
+            ? `${s.surplusCount} bag${s.surplusCount === 1 ? '' : 's'} holding extra rent`
+            : `${dust} dust token${dust === 1 ? '' : 's'} worth selling`;
         line2 = 'still locked in this wallet. SOL-E can dig it up.';
       }
     } catch { /* RPC-hik: generieke kaart */ }

@@ -1,20 +1,26 @@
 'use client';
 
 import { useState } from 'react';
+import { useAppKitAccount } from '@reown/appkit/react';
 import { track } from '@/lib/analytics';
 
 const SITE = 'https://solanasweeper.com';
 
 /**
  * Deelknoppen voor een wallet-resultaat. De link bevat ?ref=<wallet>: wie via deze link
- * sweept, betaalt 25% van de fee aan de deler (bestaand referral-programma).
+ * sweept, betaalt 25% van de fee aan de gecheckte wallet (bestaand referral-programma).
+ * Daarom spreekt de tekst alleen van "my wallet" en "your link earns you 25%" als de
+ * verbonden wallet de gecheckte wallet is; anders zou de belofte niet kloppen.
  */
 export default function ShareButtons({ wallet, netSol, deadCount }: { wallet: string; netSol: number; deadCount: number }) {
   const [copied, setCopied] = useState(false);
+  const { address, isConnected } = useAppKitAccount();
+  const own = isConnected && address === wallet;
   const url = `${SITE}/check/${wallet}?ref=${wallet}`;
+  const whose = own ? 'my wallet' : 'this wallet';
   const text = netSol > 0
-    ? `${deadCount > 0 ? `RIP ${deadCount} dead memecoin${deadCount === 1 ? '' : 's'} 🪦\n` : ''}SOL-E found ${netSol.toFixed(4)} SOL still locked in my wallet.\n\nCheck yours without connecting:`
-    : `My Solana wallet is squeaky clean. Yours probably isn't 👀\n\nCheck it without connecting:`;
+    ? `${deadCount > 0 ? `RIP ${deadCount} dead memecoin${deadCount === 1 ? '' : 's'} 🪦\n` : ''}SOL-E found ${netSol.toFixed(4)} SOL still locked in ${whose}.\n\nCheck yours without connecting:`
+    : `${own ? 'My' : 'This'} Solana wallet is squeaky clean. Yours probably isn't 👀\n\nCheck it without connecting:`;
   const x = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
   const tg = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
 
@@ -35,7 +41,9 @@ export default function ShareButtons({ wallet, netSol, deadCount }: { wallet: st
         >{copied ? 'Link copied' : 'Copy link'}</button>
       </div>
       <p style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.45)', marginTop: 10 }}>
-        Your link earns you 25% of the fee when someone sweeps through it. Paid on-chain, no sign-up.
+        {own
+          ? 'Earn 25% of the fee when someone sweeps through your link. Paid on-chain, no sign-up.'
+          : 'Sweeps through this link pay 25% of the fee to the wallet on this card. Is it yours? Connect it to share as the owner.'}
       </p>
     </div>
   );
