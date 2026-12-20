@@ -264,14 +264,22 @@ export default function WalletPreview() {
             >
               {dust && dust.count > 0 ? 'Connect wallet to sweep it all' : 'Connect wallet to reclaim'}
             </button>
+            {/* Vertrouwen direct onder de CTA: de drie zorgen die mensen laten afhaken. */}
+            <a
+              href="/safety"
+              onClick={() => track('trust_line_click', {})}
+              style={{ display: 'block', marginTop: 8, padding: '4px 0', textAlign: 'center', fontSize: '0.74rem', color: 'rgba(255,255,255,0.7)', textDecoration: 'none' }}
+            >
+              No seed phrase · You approve every item · No contract of our own <span style={{ textDecoration: 'underline' }}>Why it&apos;s safe</span>
+            </a>
             <a
               href={`/check/${result.wallet}`}
               onClick={() => track('graveyard_open', {})}
               style={{ display: 'block', marginTop: 10, textAlign: 'center', fontSize: '0.82rem', color: '#14F195', textDecoration: 'none' }}
             >
-              🪦 Get your wallet card and share it (earn 25% of the fee)
+              🪦 Open the shareable wallet card
             </a>
-            <p style={{ margin: '8px 0 0', fontSize: '0.72rem', color: 'rgba(255,255,255,0.4)', textAlign: 'center' }}>
+            <p style={{ margin: '8px 0 0', fontSize: '0.72rem', color: 'rgba(255,255,255,0.6)', textAlign: 'center' }}>
               Estimate. You see every item and sign every transaction in your own wallet.
             </p>
           </div>
@@ -286,7 +294,7 @@ function Line({ label, value, note }: { label: string; value: string; note?: str
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: '0.8rem', color: 'rgba(255,255,255,0.6)', padding: '3px 0' }}>
       <span>{label}</span>
       <span style={{ textAlign: 'right', color: 'rgba(255,255,255,0.85)', whiteSpace: 'nowrap' }}>
-        {value}{note && <span style={{ display: 'block', fontSize: '0.68rem', color: 'rgba(255,255,255,0.4)' }}>{note}</span>}
+        {value}{note && <span style={{ display: 'block', fontSize: '0.68rem', color: 'rgba(255,255,255,0.6)' }}>{note}</span>}
       </span>
     </div>
   );
