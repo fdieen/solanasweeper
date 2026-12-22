@@ -20,7 +20,7 @@ export const LOCALES: LocaleCopy[] = [
   {
     slug: 'ko',
     lang: 'ko',
-    title: '솔라나 지갑에 묶인 SOL 되찾기 · SolanaSweeper',
+    title: '솔라나 지갑에 묶인 SOL 되찾기: 빈 토큰 계정 닫고 더스트 팔기 · SolanaSweeper',
     description: '빈 토큰 계정과 죽은 밈코인이 SOL을 잠가 두고 있습니다. 지갑 연결 없이 확인하고, SOL-E가 되찾아 드립니다.',
     h1: '죽은 밈코인이 아직 당신의 SOL을 잡고 있습니다',
     sub: '토큰을 받을 때마다 솔라나는 계정을 만들고 보증금(rent)을 잠급니다. 코인을 팔아도 그 SOL은 돌아오지 않습니다. SOL-E가 찾아서 돌려드립니다.',
@@ -40,7 +40,7 @@ export const LOCALES: LocaleCopy[] = [
   {
     slug: 'id',
     lang: 'id',
-    title: 'Ambil kembali SOL yang terkunci di wallet Solana · SolanaSweeper',
+    title: 'Ambil kembali SOL terkunci di wallet Solana · SolanaSweeper',
     description: 'Akun token kosong dan memecoin mati masih mengunci SOL kamu. Cek tanpa connect wallet, lalu SOL-E ambilkan kembali.',
     h1: 'Memecoin yang sudah mati masih menahan SOL kamu',
     sub: 'Setiap kali kamu menerima token, Solana membuat akun dan mengunci deposit (rent). Menjual koinnya tidak mengembalikan SOL itu. SOL-E menemukannya dan mengembalikannya ke wallet kamu.',
@@ -100,7 +100,7 @@ export const LOCALES: LocaleCopy[] = [
   {
     slug: 'ng',
     lang: 'en-NG',
-    title: 'Get your SOL back from dead memecoins (Nigeria) · SolanaSweeper',
+    title: 'Get SOL back from dead memecoins in Nigeria · SolanaSweeper',
     description: 'Every memecoin you traded left an account that still locks SOL. Check your wallet without connecting. SOL-E brings the SOL back.',
     h1: 'Your dead memecoins are still holding your SOL',
     sub: 'Every token you receive on Solana opens an account with a rent deposit inside. Selling or dumping the coin does not give that SOL back. SOL-E finds it and sends it back to your wallet. No sign-up, no bank, no KYC: just your own wallet.',

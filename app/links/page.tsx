@@ -10,7 +10,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   // absolute: de titel draagt het merk al, anders plakt de root-template er een
   // tweede "· SolanaSweeper" achter.
-  title: { absolute: "Links — SolanaSweeper" },
+  title: { absolute: "Official Links: X, YouTube, TikTok, Telegram · SolanaSweeper" },
   description:
     "All official SolanaSweeper links. Reclaim the SOL locked in your empty token accounts.",
   alternates: { canonical: "/links" },

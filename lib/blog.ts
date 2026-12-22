@@ -7,6 +7,8 @@ export const SITE_URL = 'https://solanasweeper.com';
 export type BlogArticle = {
   slug: string;
   title: string; // <title> + OG/Twitter + JSON-LD headline
+  /** Korte <title> (50–60 tekens mét ' · SolanaSweeper'); valt terug op title. Alleen metadata. */
+  metaTitle?: string;
   description: string; // meta description
   datePublished: string; // YYYY-MM-DD
   readingTime: string;
@@ -17,6 +19,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: 'solana-wallet-cleaner-comparison',
     title: '11 Solana Wallet Cleaners Compared: Fees, Dust and No-Connect Checks',
+    metaTitle: 'Solana Wallet Cleaners Compared: 11 Tools',
     description:
       'SolanaSweeper, Sol Incinerator, Unclaimed SOL, Solana Compass, SOLTidy, Refundary, SolDuster, Jupiter and more, compared on their own published fees, dust handling and checking before you connect.',
     datePublished: '2026-12-19',
@@ -25,6 +28,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: 'solana-rent-step-4-new-accounts-0-00039-sol',
     title: 'Solana Rent Step 4: New Accounts Drop to 0.00039 SOL',
+    metaTitle: 'Solana Rent Step 4: New Accounts 0.00039 SOL',
     description:
       'Rent step 4 of SIMD-0437 is next. A new token account will need about 0.00039 SOL. Accounts you opened earlier keep up to 0.00204 SOL each, and closing them returns all of it.',
     datePublished: '2026-12-18',
@@ -33,6 +37,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: 'solana-rent-step-3-old-accounts-worth-more',
     title: 'Solana Rent Step 3: Old Accounts Are Worth More',
+    metaTitle: 'Solana Rent Step 3: Old Accounts Worth More',
     description:
       'Step 3 of SIMD-0437 roughly halves rent for new Solana accounts. Accounts opened before September keep their full 0.00204 SOL deposit, and closing one still returns all of it.',
     datePublished: '2026-12-09',
@@ -41,6 +46,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: 'why-rent-scanners-show-different-numbers',
     title: 'Why two rent scanners give you different numbers for the same wallet',
+    metaTitle: 'Why Rent Scanners Show Different SOL Numbers',
     description:
       'Run two rent tools on one wallet and the totals rarely match. Dust, frozen accounts, Token-2022 coverage, metadata and gross-versus-net all move the number, and usually neither tool is wrong.',
     datePublished: '2026-09-19',
@@ -57,6 +63,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: 'insufficient-funds-for-rent-solana',
     title: 'Insufficient Funds for Rent on Solana? 3 Fixes That Work',
+    metaTitle: 'Insufficient Funds for Rent on Solana? Fixes',
     description:
       'Phantom, Solflare or Jupiter says insufficient funds for rent while you still have SOL? Why that happens, and three fixes, one of which gets SOL back.',
     datePublished: '2026-09-07',
@@ -65,6 +72,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: 'every-solana-token-costs-0002-sol',
     title: 'Why every Solana token you held left SOL behind',
+    metaTitle: 'Why Every Solana Token Left SOL Behind',
     description:
       'Each token you receive on Solana locks a rent deposit in a token account, up to 0.002 SOL, and it stays locked after you sell. How the math adds up, how to see your number, and how to get it back.',
     datePublished: '2026-09-07',

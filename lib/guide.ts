@@ -12,6 +12,8 @@ export type GuideArticle = {
   slug: string;
   /** Pagina <title> (zonder site-suffix; gericht op de hoofdzoekterm) */
   title: string;
+  /** Korte <title> (50–60 tekens mét ' · SolanaSweeper'); valt terug op title. Alleen metadata. */
+  metaTitle?: string;
   /** On-page h1 */
   h1: string;
   /** Meta description */
@@ -29,6 +31,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
   {
     slug: 'what-is-rent-on-solana',
     title: 'What Is Rent on Solana? How to Reclaim Your Locked SOL',
+    metaTitle: 'What Is Rent on Solana? Reclaim Locked SOL',
     h1: 'What is rent on Solana?',
     description:
       'Rent is the SOL deposit every Solana account holds to stay on-chain. How it is calculated, what Token-2022 and SIMD-0437 change, and how to reclaim it.',
@@ -46,6 +49,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
   {
     slug: 'how-to-reclaim-your-sol',
     title: 'How to Reclaim Your SOL: 3 Ways to Close Token Accounts',
+    metaTitle: 'How to Reclaim SOL: 3 Ways to Close Accounts',
     h1: 'How to reclaim your SOL',
     description:
       'Three ways to close Solana token accounts and get the rent back: the CLI, your wallet, or a cleaner. The commands, the batching limits, and what each costs.',
@@ -78,6 +82,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
   {
     slug: 'what-you-cant-reclaim',
     title: "What You Can't Reclaim on Solana (Dust, cNFTs, Metadata)",
+    metaTitle: 'What You Can\'t Reclaim on Solana (and Why)',
     h1: "What you can't reclaim",
     description:
       'Not every account returns SOL. Dust, frozen accounts, delegated close authority, compressed NFTs, in-use positions and metadata — what stays locked, and why.',
@@ -94,6 +99,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
   {
     slug: 'burn-or-swap-dust',
     title: 'Burn or Swap Solana Dust? How to Decide (and What It Costs)',
+    metaTitle: 'Burn or Swap Solana Dust? How to Decide',
     h1: 'Burn or swap your dust?',
     description:
       'Most dust is worth less than the transaction that moves it. When swapping dust to SOL pays off, when burning is the honest answer, and what price impact and Token-2022 transfer fees do to a thin pool.',
@@ -111,6 +117,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
   {
     slug: 'common-mistakes',
     title: 'Common Mistakes When Cleaning a Solana Wallet',
+    metaTitle: 'Common Solana Wallet Cleaning Mistakes',
     h1: 'Common mistakes',
     description:
       'The mistakes that cost people SOL, or their whole wallet: rushing a selection, burning unverified tokens, fake URLs, and expecting the wrong number.',

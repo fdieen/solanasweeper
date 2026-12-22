@@ -4,7 +4,7 @@ import MapPin from '@/components/MapPin';
 import RoadmapBackground from '@/components/RoadmapBackground';
 
 export const metadata: Metadata = {
-  title: 'Roadmap',
+  title: "Roadmap: What's Next for Solana Rent Reclaim",
   description: 'Where SolanaSweeper is headed: Fun Mode, Pro Mode, and a read-only wallet preview are live — with a security audit, more wallet support, B2B partnerships, and live stats ahead.',
   alternates: { canonical: '/roadmap' },
 };

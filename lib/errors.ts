@@ -27,6 +27,8 @@ export type ErrorPage = {
   errorText: string;
   /** Pagina <title> (zonder site-suffix) */
   title: string;
+  /** Korte <title> (50–60 tekens mét ' · SolanaSweeper'); valt terug op title. Alleen metadata. */
+  metaTitle?: string;
   /** On-page h1 */
   h1: string;
   description: string;
@@ -43,6 +45,7 @@ export const ERROR_PAGES: ErrorPage[] = [
     slug: 'transaction-simulation-failed',
     errorText: 'Transaction simulation failed',
     title: 'Solana Transaction Simulation Failed? Find the Real Error',
+    metaTitle: 'Solana Transaction Simulation Failed? Fix It',
     h1: 'Transaction simulation failed',
     description:
       'Phantom says simulation failed or insufficient funds? Nothing was sent and no fee was paid. Find the real error code in one click and fix the common ones.',
@@ -61,6 +64,7 @@ export const ERROR_PAGES: ErrorPage[] = [
     slug: 'insufficient-funds-for-simulation',
     errorText: 'Not enough SOL / Insufficient funds',
     title: 'Phantom: Insufficient Funds for Simulation? How to Fix It',
+    metaTitle: 'Phantom: Insufficient Funds for Simulation',
     h1: 'Insufficient funds for simulation in Phantom',
     description:
       "Phantom says not enough SOL or insufficient funds and the simulation fails? Nothing was sent. Which funds ran out, why you need SOL you aren't spending, and the fix.",
@@ -80,6 +84,7 @@ export const ERROR_PAGES: ErrorPage[] = [
     code: '0x1',
     errorText: 'custom program error: 0x1',
     title: 'Solana Error 0x1: Insufficient Funds (and Why It Is Not Your SOL)',
+    metaTitle: 'Solana Error 0x1: Insufficient Funds (Fix)',
     h1: 'custom program error: 0x1',
     description:
       'Error 0x1 is InsufficientFunds from the token program. It is about the token you are moving, not the SOL in your wallet, which is why topping up rarely fixes it.',
@@ -98,6 +103,7 @@ export const ERROR_PAGES: ErrorPage[] = [
     code: '0xb',
     errorText: 'custom program error: 0xb',
     title: 'Solana Error 0xb: Account Can Only Be Closed If Its Balance Is Zero',
+    metaTitle: 'Solana Error 0xb: Account Balance Not Zero',
     h1: 'custom program error: 0xb',
     description:
       'Error 0xb is NonNativeHasBalance: you are closing a token account that still holds something. Usually dust you cannot see, and there are exactly two ways out.',
@@ -117,6 +123,7 @@ export const ERROR_PAGES: ErrorPage[] = [
     code: '0x23',
     errorText: 'custom program error: 0x23',
     title: 'Solana Error 0x23: Withheld Transfer Fees Block the Close',
+    metaTitle: 'Solana Error 0x23: Withheld Fees Block Close',
     h1: 'custom program error: 0x23',
     description:
       'Error 0x23 is AccountHasWithheldTransferFees, a Token-2022 account holding fees that were withheld on transfer. Harvest them to the mint and the close goes through.',

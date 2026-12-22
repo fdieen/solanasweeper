@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import InnerLayout from '@/components/InnerLayout';
 import FoundersSection from '@/components/FoundersSection';
 
-const title = 'Founders';
+const title = 'Meet the Founders of a Solana Wallet Cleaner';
 const description =
   'The two people behind SolanaSweeper — Paul since 2016, Frank since 2017. Built by people who stayed through the crashes, the hacks, and the winters, and still ship code every day.';
 

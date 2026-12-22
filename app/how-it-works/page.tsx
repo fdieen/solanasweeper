@@ -6,7 +6,7 @@ import { FEE_PERCENT } from '@/lib/pricing';
 export const metadata: Metadata = {
   // absolute: de zoekterm staat al vooraan en het merk al achteraan, dus niet
   // nog eens door de "%s · SolanaSweeper"-template van de root-layout heen.
-  title: { absolute: 'How to Close Empty Solana Token Accounts (Step by Step) · SolanaSweeper' },
+  title: { absolute: 'How to Close Empty Solana Token Accounts · SolanaSweeper' },
   description:
     'Close empty Solana token accounts step by step: scan your wallet, check what is closeable, sign once, and the locked rent lands back in your balance.',
   alternates: { canonical: '/how-it-works' },

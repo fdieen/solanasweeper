@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   // Zoekterm vooraan, merk erachter. Kindpagina's die de generieke term zelf al
   // vooraan zetten, gebruiken title.absolute i.p.v. deze template.
   title: {
-    default: "Reclaim SOL Rent & Sell Dust: Close Empty Token Accounts · SolanaSweeper",
+    default: "Reclaim SOL Rent: Close Empty Token Accounts · SolanaSweeper",
     template: "%s · SolanaSweeper",
   },
   description:

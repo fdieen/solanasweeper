@@ -5,7 +5,7 @@ import { getGuide } from '@/lib/guide';
 const article = getGuide('is-it-safe')!;
 
 export const metadata: Metadata = {
-  title: article.title,
+  title: article.metaTitle ?? article.title,
   description: article.description,
   keywords: article.keywords,
   alternates: { canonical: `/guide/${article.slug}` },
