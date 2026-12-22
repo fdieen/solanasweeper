@@ -54,7 +54,7 @@ export default function HowItWorks() {
 
           <h2>What does the scan look for?</h2>
           <p>Every token account your wallet has ever opened, sorted into ones still holding something and ones holding nothing.</p>
-          <p>Only the empty ones can be closed. Accounts still holding tokens are left alone, and Solana would refuse to close them anyway. Frozen accounts are excluded because they cannot be closed until the mint authority thaws them.</p>
+          <p>Only the empty ones can be closed. Accounts still holding tokens are left alone, and Solana would refuse to close them anyway. A frozen account can be closed too, as long as its balance is zero. Frozen with a balance stays put until the token&apos;s issuer thaws it. We do not pick up frozen Token-2022 accounts yet.</p>
 
           <h2>How much SOL will I get back?</h2>
           <p>{`Up to 0.00204 SOL per empty account opened before September 2026, less for newer ones, minus our ${FEE_PERCENT}% fee and the network fee.`}</p>
