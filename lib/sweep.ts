@@ -52,6 +52,9 @@ const CLOSES_PER_TX_WITH_HARVEST = 8; // harvest-ix kost extra ruimte
 const MAX_SPLIT_DEPTH = 3;
 
 /* ── Types ── */
+/** Begin van de Token-2022-extensies: basisaccount (165 bytes) + account-type (1 byte). */
+const TLV_OFFSET = 166;
+
 export interface CloseableAccount {
   address: PublicKey;
   mint: PublicKey;
@@ -63,7 +66,7 @@ export interface CloseableAccount {
 }
 
 export type SkipReason =
-  | 'not_empty' | 'already_closed' | 'frozen' | 'foreign_close_authority' | 'preflight_failed';
+  | 'not_empty' | 'already_closed' | 'foreign_close_authority' | 'preflight_failed';
 
 export interface SkippedAccount {
   address: PublicKey;
@@ -113,14 +116,15 @@ export async function scanCloseableAccounts(
       }
       continue;
     }
-    // Bevroren + leeg is bij het klassieke Token-programma gewoon sluitbaar (on-chain
-    // getoetst). Voor Token-2022 niet geverifieerd → daar blijven we voorzichtig.
-    if (data.state === 2 && isT22) { skipped.push({ address: pubkey, reason: 'frozen' }); continue; }
+    // Bevroren + leeg is gewoon sluitbaar, bij Token én Token-2022 (beide getoetst met een
+    // mainnet-simulatie, ook met harvest vooraf). Daarom geen aparte check op data.state.
     if (rawHasForeignCloseAuthority(data)) { skipped.push({ address: pubkey, reason: 'foreign_close_authority' }); continue; }
 
     let needsHarvest = false;
     if (isT22) {
-      const ext = getExtensionData(ExtensionType.TransferFeeAmount, account.data);
+      // getExtensionData verwacht alleen de TLV-data (ná de 165 bytes + 1 byte account-type).
+      // Met de volledige accountdata geeft hij altijd null en blijft de harvest achterwege.
+      const ext = getExtensionData(ExtensionType.TransferFeeAmount, account.data.subarray(TLV_OFFSET));
       if (ext) needsHarvest = ext.readBigUInt64LE(0) > BigInt(0);
     }
 

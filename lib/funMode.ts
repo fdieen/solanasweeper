@@ -109,7 +109,7 @@ type ParsedTokenItem = {
 
 /* ── Filter: ALLEEN écht lege, sluitbare accounts ──
  * - ruwe amount === "0" (string, geen floats)
- * - niet 'frozen'
+ * - bevroren mag: leeg + bevroren sluit gewoon, bij Token en Token-2022
  * - Token-2022 met openstaande withheld transfer-fees wordt NIET meer weggegooid:
  *   die krijgt needsHarvest en is sluitbaar zodra planSweep er een harvest vóór zet.
  *   Zo telt die rent mee in de checker i.p.v. onzichtbaar te blijven.
@@ -124,9 +124,6 @@ export function filterClosable(
     if (!info) continue;
 
     if (info.tokenAmount?.amount !== '0') continue; // niet leeg
-    // Bevroren + leeg sluit gewoon bij het klassieke Token-programma (on-chain getoetst);
-    // Token-2022 niet geverifieerd → daar overslaan.
-    if (info.state === 'frozen' && programId.equals(TOKEN_2022_PROGRAM_ID)) continue;
     if (hasForeignCloseAuthority(info.closeAuthority, info.owner)) continue; // alleen de authority kan sluiten
 
     // Token-2022: openstaande withheld transfer-fees moeten eerst geharvest worden.
