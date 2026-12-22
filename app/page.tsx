@@ -156,7 +156,19 @@ export default function Home() {
               }}>
                 Reclaim your rent, sweep your dust into&nbsp;SOL
               </h1>
-              <p style={{
+              {/* Op mobiel de korte versie, zodat de checker boven de vouwlijn staat. */}
+              <p className="hero-desc-short" style={{
+                fontFamily: 'General Sans, sans-serif',
+                fontWeight: 400,
+                fontSize: '1rem',
+                lineHeight: 1.55,
+                color: 'rgba(255,255,255,0.62)',
+                margin: 0,
+                maxWidth: '380px',
+              }}>
+                Every token you ever held left a rent deposit behind. Paste any wallet to see how much SOL you get back, no connect needed.
+              </p>
+              <p className="hero-desc-long" style={{
                 fontFamily: 'General Sans, sans-serif',
                 fontWeight: 400,
                 fontSize: '1rem',
@@ -204,18 +216,24 @@ export default function Home() {
             <div className="hero-action">
               {/* Mobiel zonder wallet-provider: deeplinks naar de in-app browser. Desktop: Connect/Get Phantom en Solflare.
                   de in-app browser van Phantom/Solflare. Rendert null in alle andere gevallen. */}
-              <OpenInWalletButtons />
-              <ConnectWalletButton />
-              <WalletScan />
+              {/* Op mobiel staat de checker (.hero-preview) bovenaan en volgen de wallet-knoppen
+                  (.hero-connect) eronder; op desktop blijft de volgorde knoppen → of → checker. */}
+              <div className="hero-connect">
+                <OpenInWalletButtons />
+                <ConnectWalletButton />
+                <WalletScan />
+              </div>
 
               {/* Logische scheiding: primaire actie (Connect Wallet) vs. de gratis preview */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', maxWidth: '360px', margin: '18px 0 0' }}>
+              <div className="hero-or" style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', maxWidth: '360px', margin: '18px 0 0' }}>
                 <span style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.1)' }} />
                 <span style={{ fontFamily: 'General Sans, sans-serif', fontSize: '0.72rem', fontWeight: 500, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)' }}>or</span>
                 <span style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.1)' }} />
               </div>
 
-              <WalletPreview />
+              <div className="hero-preview">
+                <WalletPreview />
+              </div>
             </div>
 
             {/* Links-onder (desktop) / onderaan (mobiel): de reclaim-rekensom.
