@@ -24,9 +24,9 @@ Key facts:
 - Fun Mode: closes empty accounts and returns the rent. It also withdraws surplus rent from token accounts you keep (accounts opened before the 2026 rent cut hold more than they now need), using the SPL Token WithdrawExcessLamports instruction: the account and its tokens stay.
 - Pro Mode: swaps leftover dust into SOL via Jupiter, then closes the accounts.
 - Handles Token-2022 withheld transfer fees (harvest before close, avoids custom program error 0x23).
-- Frozen accounts and compressed NFTs are not reclaimed; compressed NFTs hold no per-item rent.
+- Frozen accounts are reclaimed when their balance is zero; frozen accounts with a balance cannot be closed. Compressed NFTs are not reclaimed: compressed NFTs hold no per-item rent.
 - Referral program: referrers earn 25% of the platform fee, paid within the sweep transaction.
-- Free alternative for technical users: `spl-token close --gc` in the Solana CLI.
+- Free alternative for technical users: `spl-token gc --close-empty-associated-accounts` in the Solana CLI.
 
 ## Main pages
 - [Home / wallet checker](https://solanasweeper.com/): scan any Solana address and see reclaimable SOL

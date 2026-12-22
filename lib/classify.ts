@@ -1,5 +1,4 @@
 import { PublicKey } from '@solana/web3.js';
-import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 
 /**
  * Classificatie voor Pro Mode.
@@ -59,7 +58,7 @@ export type Category =
   | 'swap'            // heeft waarde → swappen, NOOIT burnen
   | 'burn'            // fungible junk → burn-kandidaat (opt-in)
   | 'nft'             // NFT → burn-kandidaat (opt-in), nooit swap
-  | 'skip-frozen'     // bevroren → niet burn/close-baar
+  | 'skip-frozen'     // bevroren met saldo → niet burn/close-baar
   | 'skip-close-locked' // vreemde closeAuthority → close faalt altijd (0x4)
   | 'skip-compressed';// compressed NFT → v1 uitgesloten
 
@@ -80,8 +79,8 @@ export function hasValue(v: Valuation | undefined): boolean {
  */
 export function classifyToken(h: TokenHolding, v: Valuation | undefined): Category {
   if (h.compressed) return 'skip-compressed'; // v1: cNFTs uitsluiten
-  // Bevroren: niet te burnen. Leeg + klassiek Token-programma sluit wél (on-chain getoetst).
-  if (h.frozen && !(h.amountRaw === '0' && h.programId.equals(TOKEN_PROGRAM_ID))) return 'skip-frozen';
+  // Bevroren: niet te burnen. Leeg + bevroren sluit wél, bij Token en Token-2022 (getoetst).
+  if (h.frozen && h.amountRaw !== '0') return 'skip-frozen';
   // Swappen kan nog (owner mag transfereren); sluiten/burn+close niet — de burn-tx
   // sluit het account erna en zou dus als geheel falen.
   if (h.closeLocked && (h.amountRaw === '0' || h.isNft || !hasValue(v))) return 'skip-close-locked';

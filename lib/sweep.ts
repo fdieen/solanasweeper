@@ -63,7 +63,7 @@ export interface CloseableAccount {
 }
 
 export type SkipReason =
-  | 'not_empty' | 'already_closed' | 'frozen' | 'foreign_close_authority' | 'preflight_failed';
+  | 'not_empty' | 'already_closed' | 'foreign_close_authority' | 'preflight_failed';
 
 export interface SkippedAccount {
   address: PublicKey;
@@ -113,9 +113,8 @@ export async function scanCloseableAccounts(
       }
       continue;
     }
-    // Bevroren + leeg is bij het klassieke Token-programma gewoon sluitbaar (on-chain
-    // getoetst). Voor Token-2022 niet geverifieerd → daar blijven we voorzichtig.
-    if (data.state === 2 && isT22) { skipped.push({ address: pubkey, reason: 'frozen' }); continue; }
+    // Bevroren + leeg is gewoon sluitbaar, bij Token én Token-2022 (beide getoetst met een
+    // mainnet-simulatie, ook met harvest vooraf). Daarom geen aparte check op data.state.
     if (rawHasForeignCloseAuthority(data)) { skipped.push({ address: pubkey, reason: 'foreign_close_authority' }); continue; }
 
     let needsHarvest = false;

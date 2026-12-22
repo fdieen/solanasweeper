@@ -178,7 +178,7 @@ export default function FunMode({
         transactions, batches, skipped: planSkipped, errors: planErrors, errorDetails: planErrorDetails,
       } = await planSweep({ connection: conn, owner, feeWallet, blockhash: planHash, referrer });
 
-      // Wat de planner afwees, per reden geteld (al gesloten, niet leeg, frozen, preflight).
+      // Wat de planner afwees, per reden geteld (al gesloten, niet leeg, preflight).
       logSkipsByReason(
         { wallet: address, mode: 'fun', phase: 'preflight' },
         planSkipped.map((sk) => sk.reason),
@@ -231,7 +231,7 @@ export default function FunMode({
       //    simuleren (met ónze blockhash, anders dan simulateTransaction).
       let closed = 0;
       let reclaimed = 0;
-      // Accounts die de planner al afwees (al gesloten, niet leeg, frozen, preflight)
+      // Accounts die de planner al afwees (al gesloten, niet leeg, preflight)
       // tellen mee in de skipped-melding, naast batches die alsnog on-chain falen.
       let skipped = planSkipped.length;
       let sendError = '';
