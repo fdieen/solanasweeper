@@ -3,7 +3,7 @@ import { FaqSchema } from "@/components/StructuredData";
 import { FAQS } from "@/lib/faq";
 
 export const metadata: Metadata = {
-  title: { absolute: `Solana Rent & Token Account FAQ — ${FAQS.length} Common Questions · SolanaSweeper` },
+  title: { absolute: `Solana Rent & Token Account FAQ: ${FAQS.length} Answers · SolanaSweeper` },
   description:
     `${FAQS.length} common questions about Solana rent and token accounts: how much you reclaim, whether it is safe, the fee, Token-2022 support and supported wallets.`,
   alternates: { canonical: "/faq" },

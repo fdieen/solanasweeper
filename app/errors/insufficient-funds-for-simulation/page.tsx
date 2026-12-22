@@ -5,7 +5,7 @@ import { getErrorPage } from '@/lib/errors';
 const page = getErrorPage('insufficient-funds-for-simulation')!;
 
 export const metadata: Metadata = {
-  title: page.title,
+  title: page.metaTitle ?? page.title,
   description: page.description,
   keywords: page.keywords,
   alternates: { canonical: `/errors/${page.slug}` },

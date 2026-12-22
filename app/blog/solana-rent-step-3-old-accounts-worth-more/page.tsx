@@ -6,7 +6,7 @@ import { BlogPostSchema } from '@/components/StructuredData';
 const article = getBlog('solana-rent-step-3-old-accounts-worth-more')!;
 
 export const metadata: Metadata = {
-  title: article.title,
+  title: article.metaTitle ?? article.title,
   description: article.description,
   alternates: { canonical: `/blog/${article.slug}` },
   openGraph: {

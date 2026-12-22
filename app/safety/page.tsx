@@ -4,7 +4,7 @@ import KeyClient from '@/components/KeyClient';
 import { FEE_PERCENT } from '@/lib/pricing';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Is It Safe to Close Solana Token Accounts? What You Actually Sign · SolanaSweeper' },
+  title: { absolute: 'Safe to Close Solana Accounts? What You Sign · SolanaSweeper' },
   description:
     'What you actually sign when closing Solana token accounts: closeAccount instructions only. Non-custodial, no seed phrase, no smart contract of its own.',
   alternates: { canonical: '/safety' },

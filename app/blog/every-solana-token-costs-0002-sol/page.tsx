@@ -6,7 +6,7 @@ import { BlogPostSchema } from '@/components/StructuredData';
 const article = getBlog('every-solana-token-costs-0002-sol')!;
 
 export const metadata: Metadata = {
-  title: article.title,
+  title: article.metaTitle ?? article.title,
   description: article.description,
   alternates: { canonical: `/blog/${article.slug}` },
   openGraph: {

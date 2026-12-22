@@ -4,7 +4,7 @@ import { ERROR_PAGES } from '@/lib/errors';
 import { ErrorIndexSchema } from '@/components/StructuredData';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Solana Error Messages, Explained | SolanaSweeper' },
+  title: { absolute: 'Solana Error Messages Explained, With Fixes · SolanaSweeper' },
   description:
     'What the common Solana transaction errors mean in plain English: simulation failed, custom program error 0x1, 0xb and 0x23, and how to clear each one.',
   keywords: [

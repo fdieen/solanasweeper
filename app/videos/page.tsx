@@ -3,7 +3,7 @@ import InnerLayout from '@/components/InnerLayout';
 import { VIDEOS } from '@/lib/videos';
 
 export const metadata: Metadata = {
-  title: 'Videos: reclaim SOL from empty token accounts, surplus rent and dust',
+  title: 'Videos: Reclaim Locked SOL, Rent and Dust',
   description: 'Short videos from SolanaSweeper and SOL-E on Solana rent, empty token accounts, surplus rent after the rent cut, and turning dust into SOL.',
   alternates: { canonical: '/videos' },
 };
