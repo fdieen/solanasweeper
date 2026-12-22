@@ -52,6 +52,9 @@ const CLOSES_PER_TX_WITH_HARVEST = 8; // harvest-ix kost extra ruimte
 const MAX_SPLIT_DEPTH = 3;
 
 /* ── Types ── */
+/** Begin van de Token-2022-extensies: basisaccount (165 bytes) + account-type (1 byte). */
+const TLV_OFFSET = 166;
+
 export interface CloseableAccount {
   address: PublicKey;
   mint: PublicKey;
@@ -119,7 +122,9 @@ export async function scanCloseableAccounts(
 
     let needsHarvest = false;
     if (isT22) {
-      const ext = getExtensionData(ExtensionType.TransferFeeAmount, account.data);
+      // getExtensionData verwacht alleen de TLV-data (ná de 165 bytes + 1 byte account-type).
+      // Met de volledige accountdata geeft hij altijd null en blijft de harvest achterwege.
+      const ext = getExtensionData(ExtensionType.TransferFeeAmount, account.data.subarray(TLV_OFFSET));
       if (ext) needsHarvest = ext.readBigUInt64LE(0) > BigInt(0);
     }
 
