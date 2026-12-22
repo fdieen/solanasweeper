@@ -59,6 +59,10 @@ export default function WalletPreview() {
   const cacheRef = useRef<Map<string, Result>>(new Map());
   // Adres waarvoor het huidige resultaat geldt (voor gerichte invalidatie na een sweep).
   const currentAddrRef = useRef<string | null>(null);
+  // Na een check die de bezoeker zelf startte het resultaat in beeld schuiven: op mobiel
+  // viel het bedrag anders onder de vouwlijn en zag niemand wat de checker vond.
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const wantScrollRef = useRef(false);
 
   // Kernscan voor één adres. force=true slaat de cache over (verse RPC-state).
   const runScan = useCallback(async (owner: PublicKey, force = false) => {
@@ -134,8 +138,22 @@ export default function WalletPreview() {
       setErrorMsg("That doesn't look like a valid Solana address.");
       return;
     }
+    wantScrollRef.current = true;
     runScan(owner);
   }
+
+  useEffect(() => {
+    if (status !== 'done' || !result || !wantScrollRef.current) return;
+    // Eerst komt de rent binnen, daarna de dust (kaart groeit): bij beide in beeld houden,
+    // en stoppen zodra de dust er is (of definitief niet te prijzen).
+    if (result.dust !== undefined) wantScrollRef.current = false;
+    const el = cardRef.current;
+    if (!el) return;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => {
+      try { el.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); } catch { /* oude browsers */ }
+    });
+  }, [status, result]);
 
   // Na een bevestigde sweep (event uit FunMode): de cache voor dat adres invalideren,
   // en als deze kaart datzelfde adres toont → verse scan zodat 't naar 0 gaat.
@@ -155,7 +173,7 @@ export default function WalletPreview() {
   const scanning = status === 'scanning';
 
   return (
-    <div style={card}>
+    <div ref={cardRef} style={card}>
       <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'rgba(255,255,255,0.75)', lineHeight: 1.25 }}>
         Check any wallet
       </div>
