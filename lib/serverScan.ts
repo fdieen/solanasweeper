@@ -58,6 +58,16 @@ async function scanDust(conn: Connection, owner: PublicKey): Promise<WalletSumma
     usd += usdValueOf(h, v) ?? 0;
     lamports += v.outLamports;
   }
+  // Diagnose (22 dec): op Vercel viel één dust-token weg dat de checker in de browser wél
+  // telt. Eén regel per kaart in de Vercel-logs laat zien in welke stap het verdwijnt.
+  try {
+    const swapSet = new Set(swap.map((h) => h.mint.toBase58()));
+    console.info('[check-card dust]', owner.toBase58().slice(0, 4), JSON.stringify(limited.map((h) => {
+      const v = vals.get(h.mint.toBase58());
+      return [h.mint.toBase58().slice(0, 6), swapSet.has(h.mint.toBase58()) ? 'swap' : 'other',
+        v?.unchecked ? 'unchecked' : 'ok', v?.outLamports ?? null, Math.round((usdValueOf(h, v) ?? -1) * 100) / 100];
+    })));
+  } catch { /* logging mag nooit de kaart breken */ }
   return { count, usd, sol: lamportsToSol(lamports) * (1 - SWAP_FEE_PERCENT / 100) };
 }
 
