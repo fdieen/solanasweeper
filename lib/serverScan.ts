@@ -2,6 +2,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { scanClosable } from './solanaProxy';
 import { summarize, lamportsToSol } from './funMode';
 import { scanHoldings, valuateAll } from './holdings';
+import { valuateMint } from './jupiter';
 import { classifyHoldings } from './classify';
 import { isPreselectableDust, usdValueOf } from './proMode';
 import { SWAP_FEE_PERCENT } from './pricing';
@@ -25,12 +26,29 @@ export type WalletSummary = {
 const MAX_DUST_MINTS = 40;
 // Dust is een extraatje: duurt Jupiter te lang, dan tonen we alleen de rent.
 const DUST_TIMEOUT_MS = 8000;
+// Pauze vóór elke herhaalde Jupiter-opvraag (zie scanDust).
+const RETRY_PAUSE_MS = 250;
 
 /** Spiegel van scanDust in components/WalletPreview.tsx, server-side. Alleen lezen. */
 async function scanDust(conn: Connection, owner: PublicKey): Promise<WalletSummary['dust']> {
   const holdings = (await scanHoldings(conn, owner)).filter((h) => h.amountRaw !== '0' && !h.isNft);
   const limited = holdings.slice(0, MAX_DUST_MINTS);
   const vals = await valuateAll(limited);
+  // Op Vercel deelt de functie zijn uitgaande IP met veel andere apps, en lite-api.jup.ag
+  // weigert dan soms een deel van de parallelle opvragen (429). Zo'n mint komt terug als
+  // `unchecked` en telt niet mee, waardoor de kaart lager uitviel dan de checker (22 dec:
+  // 0.0173 SOL op de kaart tegen 0.1698 SOL in de checker voor dezelfde wallet). Daarom de
+  // mislukte opvragen nog een keer, één voor één, met een korte pauze ertussen.
+  for (const h of limited) {
+    const key = h.mint.toBase58();
+    if (!vals.get(key)?.unchecked) continue;
+    await new Promise((r) => setTimeout(r, RETRY_PAUSE_MS));
+    try {
+      vals.set(key, await valuateMint(key, h.amountRaw));
+    } catch {
+      /* blijft unchecked: telt niet mee, net als in de checker */
+    }
+  }
   const { swap } = classifyHoldings(limited, vals);
   let count = 0, usd = 0, lamports = 0;
   for (const h of swap) {
