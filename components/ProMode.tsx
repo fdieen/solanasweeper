@@ -414,7 +414,20 @@ export default function ProMode() {
           swapSkipped.push({ label: labelOf(h), reason: 'No swap route available right now.' });
           continue;
         }
-        const vtx = await buildSwapTransaction(quote, owner.toBase58(), FEE_ACCOUNT);
+        // Eén token dat Jupiter niet kan bouwen (vaak een paar kruimels, onder de
+        // minimale swap) mag de hele run niet blokkeren: overslaan en doorgaan, zodat
+        // de lege accounts en de andere swaps gewoon doorgaan.
+        let vtx: VersionedTransaction;
+        try {
+          vtx = await buildSwapTransaction(quote, owner.toBase58(), FEE_ACCOUNT);
+        } catch (err) {
+          console.warn('swap build skipped', h.mint.toBase58(), err);
+          swapSkipped.push({
+            label: labelOf(h),
+            reason: 'Too small to swap right now. The token stays in your wallet.',
+          });
+          continue;
+        }
         versionedTxs.push(vtx);
         swapLabels.push([labelOf(h)]);
         swapHoldings.push(h);

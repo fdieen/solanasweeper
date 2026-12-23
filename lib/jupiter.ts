@@ -115,7 +115,11 @@ export async function buildSwapTransaction(
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error('Jupiter swap build failed');
+  if (!res.ok) {
+    // Status + begin van Jupiter's antwoord meegeven, zodat sweep_events laat zien wáárom.
+    const detail = (await res.text().catch(() => '')).slice(0, 160);
+    throw new Error(`Jupiter swap build failed (${res.status}) ${detail}`.trim());
+  }
   const { swapTransaction } = await res.json();
   const buf = Uint8Array.from(atob(swapTransaction), (c) => c.charCodeAt(0));
   return VersionedTransaction.deserialize(buf);
