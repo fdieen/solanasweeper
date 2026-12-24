@@ -97,7 +97,10 @@ export default function Page() {
 
       <h2>What you cannot reclaim</h2>
       <ul>
-        <li>Frozen accounts: the token issuer has locked them, and only the issuer can unlock them.</li>
+        <li>
+          Frozen accounts that still hold tokens: the issuer has locked them, so the tokens cannot be
+          sold or burned. An empty frozen account on the classic token program closes normally.
+        </li>
         <li>Compressed NFTs: they hold no per-item rent, so there is nothing to get back.</li>
         <li>
           Accounts whose close authority belongs to someone else: only that address can close them.
