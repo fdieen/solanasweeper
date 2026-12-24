@@ -245,7 +245,9 @@ export default function ProMode() {
         });
       }
     }
-    const results = await pollConfirmMany(conn, sent.map((x) => x.sig), lastValidBlockHeight);
+    const results = await pollConfirmMany(conn, sent.map((x) => x.sig), lastValidBlockHeight, {
+      rebroadcast: sent.map((x) => signed[x.i].serialize()),
+    });
     sent.forEach(({ i, sig }, k) => {
       const labels = labelsPerTx[i] ?? [];
       const planned = labels.length;
