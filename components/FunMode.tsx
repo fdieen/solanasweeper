@@ -263,7 +263,9 @@ export default function FunMode({
         }
 
         // 2) Alles tegelijk bevestigen, tot het definitief is (bevestigd of blockhash verlopen).
-        const outcomes = await pollConfirmMany(conn, sent.map((s) => s.sig), lastValid);
+        const outcomes = await pollConfirmMany(conn, sent.map((s) => s.sig), lastValid, {
+          rebroadcast: sent.map((s) => txs[s.i].serialize()),
+        });
         sent.forEach(({ i, sig }, k) => {
           const planned = sets[i].length;
           const outcome = outcomes[k];
