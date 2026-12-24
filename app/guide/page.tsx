@@ -93,7 +93,8 @@ export default function GuideIndex() {
           fontFamily: 'General Sans, sans-serif', fontWeight: 400,
           fontSize: '0.9rem', lineHeight: 1.7, color: 'rgba(255,255,255,0.4)', marginTop: '40px',
         }}>
-          Prefer to just try it? <a href="/" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Check any wallet</a>{' '}
+          Short on time? <a href="/reclaim-solana-rent" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>How to reclaim Solana rent</a>{' '}
+          is the four-minute version. Prefer to just try it? <a href="/" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Check any wallet</a>{' '}
           to see how much SOL is reclaimable, no connection needed.
         </p>
       </article>
