@@ -41,6 +41,7 @@ export default function Footer() {
           {[
             { label: 'How it works', href: '/how-it-works' },
             { label: 'Guide', href: '/guide' },
+            { label: 'Reclaim rent', href: '/reclaim-solana-rent' },
             { label: 'Blog', href: '/blog' },
             { label: 'Errors', href: '/errors' },
             { label: 'Safety', href: '/safety' },
