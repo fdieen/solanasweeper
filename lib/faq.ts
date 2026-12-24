@@ -17,7 +17,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'Is it safe to close Solana token accounts?',
-    a: `Yes. Closing an empty token account is a standard Solana instruction that cannot touch tokens you still hold, because the network refuses to close any account with a non-zero balance. The protocol itself enforces this: if an account still holds a token, the close instruction fails. That means the accounts SolanaSweeper closes are, by definition, ones holding nothing. The transaction you sign contains closeAccount instructions and nothing else — no approve, no setAuthority, no transfers.`,
+    a: `Yes. Closing an empty token account is a standard Solana instruction that cannot touch tokens you still hold, because the network refuses to close any account with a non-zero balance. The protocol itself enforces this: if an account still holds a token, the close instruction fails. That means the accounts SolanaSweeper closes are, by definition, ones holding nothing. The transaction you sign contains closeAccount instructions, one plain SOL transfer for the fee and the standard compute-budget settings — no approve, no setAuthority, nothing that moves your tokens.`,
   },
   {
     q: 'How much SOL can I recover from empty accounts?',
@@ -82,5 +82,28 @@ export const FAQS: Faq[] = [
   {
     q: 'Why is your fee 10% when other tools charge 2%?',
     a: `The 10% applies to reclaimed rent only, up to 0.002 SOL per account. When Pro Mode sells your dust, the fee on that sale is ${SWAP_FEE_PERCENT}%, collected by Jupiter inside the swap itself. A burner takes less of the rent but destroys the dust, so it returns nothing for it. If your dust is genuinely worthless, a 2% burner leaves you a little more; if it is worth something, selling it here usually leaves you more. The checker shows the amounts before you connect.`,
+  },
+  {
+    q: 'How do I get a Solana rent refund?',
+    a: `A rent refund on Solana is the deposit an account gets back when it is closed. Nobody issues it to you: you close your empty token accounts and the network returns each deposit to your wallet in the same transaction. Accounts opened before September 2026 return about 0.00204 SOL each. Paste your address into the checker to see how many you have.`,
+    link: { text: 'How to reclaim Solana rent', href: '/reclaim-solana-rent' },
+  },
+  {
+    q: 'What is surplus rent on Solana?',
+    a: `Solana lowered the rent rate in 2026, but token accounts opened before the cut still hold the old, larger deposit: about 0.0013 SOL more than they now need. That extra is surplus rent. Fun Mode withdraws it with the SPL Token WithdrawExcessLamports instruction. The account and its tokens stay where they are; only the surplus comes back to you.`,
+  },
+  {
+    q: 'Can I burn spam tokens and NFTs?',
+    a: `Yes, in Pro Mode, and only if you tick them yourself. Spam and junk tokens that have no market, and NFTs, appear in a burn list that is off by default. Burning destroys the token and lets the account close, so its rent comes back. A token with a market or a price is never in that list: Pro Mode offers to sell it through Jupiter instead. Compressed NFTs are not supported and hold no per-item rent anyway.`,
+    link: { text: 'Burn or swap dust?', href: '/guide/burn-or-swap-dust' },
+  },
+  {
+    q: 'Is SolanaSweeper an alternative to Sol Incinerator?',
+    a: `Yes. Both close empty token accounts and return the rent. The differences: SolanaSweeper lets you check any address before you connect, sells dust that still has value through Jupiter instead of burning it, states its fees up front (${FEE_PERCENT}% of the rent, ${SWAP_FEE_PERCENT}% of dust sales) and runs no smart contract of its own. If all you have is worthless junk, a burner is a fine choice too.`,
+    link: { text: 'Compare 11 wallet cleaners', href: '/blog/solana-wallet-cleaner-comparison' },
+  },
+  {
+    q: 'Can I clean a wallet from Axiom, GMGN or Photon?',
+    a: `You can check it: those platforms give you an ordinary Solana address, and the checker works on any address without connecting. To sweep it, you have to approve the transactions with that wallet, so it needs to be in a wallet that can sign, such as Phantom, Solflare or Backpack. If the platform lets you export the wallet, import it there. Never paste a private key or seed phrase into a website, including this one.`,
   },
 ];

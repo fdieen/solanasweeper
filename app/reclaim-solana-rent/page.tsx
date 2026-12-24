@@ -57,10 +57,10 @@ export default function Page() {
       <h2>Three ways to reclaim it</h2>
       <h3>1. The Solana CLI (free)</h3>
       <p>
-        If you are comfortable with a terminal, <code>spl-token close --gc</code> closes every empty
-        account in one go. It is free apart from network fees. It needs your keypair file on the
-        machine, so it is not an option for a wallet that lives only in Phantom or a hardware
-        wallet.
+        If you are comfortable with a terminal, <code>spl-token gc --close-empty-associated-accounts</code> closes your empty
+        associated token accounts in one go. It charges no service fee, only network fees. It
+        signs with your wallet&apos;s keypair on that machine, so it suits people who already use
+        the Solana CLI.
       </p>
       <h3>2. One account at a time in your wallet</h3>
       <p>
