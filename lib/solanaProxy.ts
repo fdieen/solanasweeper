@@ -90,7 +90,17 @@ export async function pollConfirmMany(
   connection: Connection,
   signatures: string[],
   lastValidBlockHeight?: number,
-  { intervalMs = 1500, maxMs = 120_000 }: { intervalMs?: number; maxMs?: number } = {},
+  {
+    intervalMs = 1500,
+    maxMs = 120_000,
+    rebroadcast,
+  }: {
+    intervalMs?: number;
+    maxMs?: number;
+    /** Getekende txs, parallel aan `signatures`: worden elke 2 rondes opnieuw verstuurd
+     *  zolang ze open staan. Eén send is bij drukte vaak niet genoeg om te landen. */
+    rebroadcast?: (Buffer | Uint8Array | undefined)[];
+  } = {},
 ): Promise<boolean[]> {
   const result: (boolean | null)[] = signatures.map(() => null);
   const openIdx = () => result.map((r, i) => (r === null ? i : -1)).filter((i) => i >= 0);
@@ -124,6 +134,14 @@ export async function pollConfirmMany(
         value.forEach((st, k) => { result[left[k]] = Boolean(st && !st.err); });
       } catch { /* blijft null → false */ }
       break;
+    }
+    if (rebroadcast && round % 2 === 0) {
+      // Fire-and-forget, zonder preflight (die deed de eerste send al). Een fout hier
+      // (al verwerkt, rate-limit) verandert niets: de status-poll beslist.
+      for (const i of openIdx().slice(0, 20)) {
+        const raw = rebroadcast[i];
+        if (raw) connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {});
+      }
     }
     await new Promise((r) => setTimeout(r, intervalMs));
   }

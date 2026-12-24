@@ -185,6 +185,15 @@ export function withdrawExcessLamportsInstruction(
   });
 }
 
+/**
+ * Priority fee voor de close-batches, in micro-lamports per compute unit. Zonder priority
+ * fee werden onze eigen (via de RPC verstuurde) closes bij drukte gedropt en eindigden ze
+ * als not_confirmed, terwijl txs die de wallet zelf verstuurt (met fee) wél landden.
+ * Bij 6.000 CU per account + 20.000 kost dit 0,000005–0,00002 SOL per tx: een fractie
+ * van de rent van één account (~0,002 SOL).
+ */
+export const DEFAULT_COMPUTE_UNIT_PRICE = 100_000;
+
 /* ── 2. Tx bouwen incl. harvest ── */
 export function buildSweepTransaction(params: {
   owner: PublicKey;
@@ -197,7 +206,7 @@ export function buildSweepTransaction(params: {
 }): Transaction {
   const {
     owner, batch, feeWallet, blockhash,
-    referrer = null, feeBps = FEE_BPS, computeUnitPrice = 0,
+    referrer = null, feeBps = FEE_BPS, computeUnitPrice = DEFAULT_COMPUTE_UNIT_PRICE,
   } = params;
 
   const tx = new Transaction();
