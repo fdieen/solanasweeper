@@ -124,11 +124,15 @@ export default function ProMode() {
       setBurn(buckets.burn);
       setNft(buckets.nft);
       setValuations(vals);
-      // Swap voorgevinkt (waarde behouden); burn/nft leeg laten
-      // Alleen dust (< $10, bekende prijs) vooraf aanvinken; posities en onbekende
-      // waarde laat de gebruiker zelf aanvinken.
+      // Swap: alleen dust (< $10, bekende prijs, met route) vooraf aanvinken; posities en
+      // onbekende waarde laat de gebruiker zelf aanvinken.
       setSwapSel(new Set(buckets.swap.filter((h) => isPreselectableDust(h, vals.get(h.mint.toBase58()))).map(key)));
-      setBurnSel(new Set());
+      // Burn: junk-tokens (geen markt, of dood met een oude prijs onder $10) staan
+      // voorgevinkt, zodat de accounts sluiten en de rent terugkomt. Besluit Frank,
+      // 24 dec. De burn-bak bevat per definitie niets met waarde (classifyToken en de
+      // harde guard filterBurnSafe), en het bevestigingsscherm vraagt een expliciet
+      // "I understand burning is permanent". NFTs blijven uit: die vinkt de gebruiker zelf aan.
+      setBurnSel(new Set(buckets.burn.map(key)));
       setNftSel(new Set());
       setAckPermanent(false);
       setPhase('ready');
@@ -650,7 +654,7 @@ export default function ProMode() {
       {burn.length > 0 && (
         <Section
           title={`Burn junk · ${burn.length}`}
-          sub="Permanently destroyed. Off by default — select what you want gone."
+          sub="No market to sell them on, so they are burned and their accounts closed for the rent. Selected for you — untick anything you want to keep. Burning is permanent."
           danger
           action={
             <div style={{ display: 'flex', gap: '6px' }}>
