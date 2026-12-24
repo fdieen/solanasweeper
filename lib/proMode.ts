@@ -43,10 +43,21 @@ export function usdValueOf(h: TokenHolding, v: Valuation | undefined): number | 
   return Number.isFinite(amount) ? amount * v.usdPrice : null;
 }
 
-/** Alleen echte dust vooraf aanvinken: bekende waarde onder de grens. Onbekend = niet. */
+/**
+ * Alleen echte dust vooraf aanvinken: bekende waarde onder de grens én een Jupiter-route.
+ * Een dode memecoin houdt vaak een (oude) prijs zonder route; die vooraf aanvinken liet
+ * de gebruiker tekenen voor swaps die daarna allemaal met "No swap route" afvielen
+ * (23 dec: 93 van 93 bij één wallet). Onbekend of geen route = niet aanvinken.
+ */
 export function isPreselectableDust(h: TokenHolding, v: Valuation | undefined): boolean {
+  if (!v?.hasRoute) return false;
   const usd = usdValueOf(h, v);
   return usd != null && usd < DUST_PRESELECT_MAX_USD;
+}
+
+/** Jupiter gaf een echt antwoord: er is nu geen route naar SOL. (Niet: opvraag mislukt.) */
+export function hasNoSellRoute(v: Valuation | undefined): boolean {
+  return Boolean(v && !v.unchecked && !v.hasRoute);
 }
 
 /** Geweigerd voor burn, met een UI-klare reden zodat de gebruiker per item ziet waarom. */

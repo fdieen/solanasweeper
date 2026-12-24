@@ -14,7 +14,7 @@ import {
   BLOCKHASH_EXPIRED_MESSAGE, type CloseableAccount, type SkipReason,
 } from '@/lib/sweep';
 import { logSweepEvent, logSkipsByReason } from '@/lib/events';
-import { buildBurnBatches, filterBurnSafe, isPreselectableDust, usdValueOf, DUST_PRESELECT_MAX_USD } from '@/lib/proMode';
+import { buildBurnBatches, filterBurnSafe, isPreselectableDust, hasNoSellRoute, usdValueOf, DUST_PRESELECT_MAX_USD } from '@/lib/proMode';
 import { getQuote, buildSwapTransaction } from '@/lib/jupiter';
 import { resolveReferrer, recordReferralPayout, shortAddress } from '@/lib/referral';
 import { splitFee } from '@/lib/fees';
@@ -633,6 +633,9 @@ export default function ProMode() {
               warning={(() => {
                 const v = valuations.get(h.mint.toBase58());
                 const usd = usdValueOf(h, v);
+                if (hasNoSellRoute(v)) {
+                  return "Jupiter can't sell this token right now (no route), so it's not selected. It stays in your wallet.";
+                }
                 if (usd != null && usd >= DUST_PRESELECT_MAX_USD) {
                   return `Worth about $${Math.round(usd).toLocaleString('en-US')}. This is not dust. Selling it here costs a ${SWAP_FEE_BPS / 100}% fee.`;
                 }
