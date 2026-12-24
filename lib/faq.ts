@@ -73,7 +73,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'Do you burn my tokens?',
-    a: `Only if you ask us to. Fun Mode closes empty accounts and touches nothing else. Pro Mode sells your dust through Jupiter, so the value comes back as SOL rather than disappearing. Tokens that Jupiter cannot route are the only ones we can burn, they are never ticked for you, and nothing burns unless you tick it yourself.`,
+    a: `Only tokens nobody can buy. Fun Mode closes empty accounts and touches nothing else. Pro Mode sells your dust through Jupiter, so the value comes back as SOL rather than disappearing. Only tokens with no market are burned: Jupiter has no route for them, and any last known price puts them under $10. Pro Mode ticks those for you so their accounts can close, shows each one before you sign, and asks you to confirm that burning is permanent. Untick anything you want to keep. NFTs are never ticked for you.`,
   },
   {
     q: 'What is the difference between Fun Mode and Pro Mode?',
@@ -94,7 +94,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'Can I burn spam tokens and NFTs?',
-    a: `Yes, in Pro Mode, and only if you tick them yourself. Spam and junk tokens that have no market, and NFTs, appear in a burn list that is off by default. Burning destroys the token and lets the account close, so its rent comes back. A token with a market or a price is never in that list: Pro Mode offers to sell it through Jupiter instead. Compressed NFTs are not supported and hold no per-item rent anyway.`,
+    a: `Yes, in Pro Mode. Spam and dead tokens with no market (no Jupiter route, and under $10 at any last known price) are in a burn list that is ticked for you; NFTs are in a separate list that you tick yourself. Burning destroys the token and lets the account close, so its rent comes back. You see every item and confirm that burning is permanent before you sign. A token that can still be sold is never in that list: Pro Mode offers to sell it through Jupiter instead. Compressed NFTs are not supported and hold no per-item rent anyway.`,
     link: { text: 'Burn or swap dust?', href: '/guide/burn-or-swap-dust' },
   },
   {

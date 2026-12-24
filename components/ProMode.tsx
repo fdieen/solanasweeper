@@ -15,7 +15,7 @@ import {
 } from '@/lib/sweep';
 import { logSweepEvent, logSkipsByReason } from '@/lib/events';
 import { getPriorityFee } from '@/lib/priorityFee';
-import { buildBurnBatches, buildBurnBatchTransaction, filterBurnSafe, isPreselectableDust, usdValueOf, DUST_PRESELECT_MAX_USD } from '@/lib/proMode';
+import { buildBurnBatches, buildBurnBatchTransaction, filterBurnSafe, isPreselectableDust, hasNoSellRoute, usdValueOf, DUST_PRESELECT_MAX_USD } from '@/lib/proMode';
 import { getQuote, buildSwapTransaction } from '@/lib/jupiter';
 import { resolveReferrer, recordReferralPayout, shortAddress } from '@/lib/referral';
 import { splitFee } from '@/lib/fees';
@@ -126,11 +126,15 @@ export default function ProMode() {
       setBurn(buckets.burn);
       setNft(buckets.nft);
       setValuations(vals);
-      // Swap voorgevinkt (waarde behouden); burn/nft leeg laten
-      // Alleen dust (< $10, bekende prijs) vooraf aanvinken; posities en onbekende
-      // waarde laat de gebruiker zelf aanvinken.
+      // Swap: alleen dust (< $10, bekende prijs, met route) vooraf aanvinken; posities en
+      // onbekende waarde laat de gebruiker zelf aanvinken.
       setSwapSel(new Set(buckets.swap.filter((h) => isPreselectableDust(h, vals.get(h.mint.toBase58()))).map(key)));
-      setBurnSel(new Set());
+      // Burn: junk-tokens (geen markt, of dood met een oude prijs onder $10) staan
+      // voorgevinkt, zodat de accounts sluiten en de rent terugkomt. Besluit Frank,
+      // 24 dec. De burn-bak bevat per definitie niets met waarde (classifyToken en de
+      // harde guard filterBurnSafe), en het bevestigingsscherm vraagt een expliciet
+      // "I understand burning is permanent". NFTs blijven uit: die vinkt de gebruiker zelf aan.
+      setBurnSel(new Set(buckets.burn.map(key)));
       setNftSel(new Set());
       setAckPermanent(false);
       setPhase('ready');
@@ -731,6 +735,9 @@ export default function ProMode() {
               warning={(() => {
                 const v = valuations.get(h.mint.toBase58());
                 const usd = usdValueOf(h, v);
+                if (hasNoSellRoute(v)) {
+                  return "Jupiter can't sell this token right now (no route), so it's not selected. It stays in your wallet.";
+                }
                 if (usd != null && usd >= DUST_PRESELECT_MAX_USD) {
                   return `Worth about $${Math.round(usd).toLocaleString('en-US')}. This is not dust. Selling it here costs a ${SWAP_FEE_BPS / 100}% fee.`;
                 }
@@ -745,7 +752,7 @@ export default function ProMode() {
       {burn.length > 0 && (
         <Section
           title={`Burn junk · ${burn.length}`}
-          sub="Permanently destroyed. Off by default — select what you want gone."
+          sub="No market to sell them on, so they are burned and their accounts closed for the rent. Selected for you — untick anything you want to keep. Burning is permanent."
           danger
           action={
             <div style={{ display: 'flex', gap: '6px' }}>

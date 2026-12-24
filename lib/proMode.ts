@@ -10,7 +10,7 @@ import {
   createHarvestWithheldTokensToMintInstruction,
   TOKEN_2022_PROGRAM_ID,
 } from '@solana/spl-token';
-import { hasValue, NEVER_BURN_MINTS, type TokenHolding, type Valuation } from './classify';
+import { isBurnableJunk, DUST_MAX_USD, NEVER_BURN_MINTS, type TokenHolding, type Valuation } from './classify';
 import { FEE_BPS } from './funMode';
 import { addFeeInstructions } from './fees';
 
@@ -34,7 +34,7 @@ export const BURN_FEE_ENABLED: boolean = true;
  * vinken we niet vooraf aan, zodat niemand per ongeluk een echte positie verkoopt (en
  * daar 10% over betaalt). De gebruiker kan hem zelf aanvinken.
  */
-export const DUST_PRESELECT_MAX_USD = 10;
+export const DUST_PRESELECT_MAX_USD = DUST_MAX_USD;
 
 /** USD-waarde van een holding volgens Jupiter Price V3, of null als de prijs onbekend is. */
 export function usdValueOf(h: TokenHolding, v: Valuation | undefined): number | null {
@@ -43,10 +43,21 @@ export function usdValueOf(h: TokenHolding, v: Valuation | undefined): number | 
   return Number.isFinite(amount) ? amount * v.usdPrice : null;
 }
 
-/** Alleen echte dust vooraf aanvinken: bekende waarde onder de grens. Onbekend = niet. */
+/**
+ * Alleen echte dust vooraf aanvinken: bekende waarde onder de grens én een Jupiter-route.
+ * Een dode memecoin houdt vaak een (oude) prijs zonder route; die vooraf aanvinken liet
+ * de gebruiker tekenen voor swaps die daarna allemaal met "No swap route" afvielen
+ * (23 dec: 93 van 93 bij één wallet). Onbekend of geen route = niet aanvinken.
+ */
 export function isPreselectableDust(h: TokenHolding, v: Valuation | undefined): boolean {
+  if (!v?.hasRoute) return false;
   const usd = usdValueOf(h, v);
   return usd != null && usd < DUST_PRESELECT_MAX_USD;
+}
+
+/** Jupiter gaf een echt antwoord: er is nu geen route naar SOL. (Niet: opvraag mislukt.) */
+export function hasNoSellRoute(v: Valuation | undefined): boolean {
+  return Boolean(v && !v.unchecked && !v.hasRoute);
 }
 
 /** Geweigerd voor burn, met een UI-klare reden zodat de gebruiker per item ziet waarom. */
@@ -74,8 +85,8 @@ export function filterBurnSafe(
       continue;
     }
     const v = valuations.get(h.mint.toBase58());
-    if (!h.isNft && hasValue(v)) {
-      // Fungible token met route/prijs → NOOIT burnen
+    if (!h.isNft && !isBurnableJunk(h, v)) {
+      // Fungible token met route, of met een prijs die meer dan dust is → NOOIT burnen
       rejected.push({ holding: h, reason: 'This token has market value — swap it instead of burning.' });
       continue;
     }

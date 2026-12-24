@@ -56,17 +56,65 @@ export async function getQuote(
   return (await fetchQuote(inputMint, amountRaw, slippageBps)).value;
 }
 
-async function fetchPrice(mint: string): Promise<Lookup<number>> {
-  try {
-    const res = await fetch(`${PRICE_URL}?ids=${mint}`);
-    if (!res.ok) return { value: null, failed: true };
-    const j = await res.json();
-    // V3: { [mint]: { usdPrice, ... } }. Ontbreekt de mint, dan heeft Jupiter geen prijs.
-    const p = j?.[mint]?.usdPrice;
-    return { value: typeof p === 'number' && p > 0 ? p : null, failed: false };
-  } catch {
-    return { value: null, failed: true };
+/*
+ * Prijzen gebundeld opvragen. lite-api's price/v3 staat maar een handvol losse calls per
+ * venster toe (x-ratelimit-remaining 4 na één call, gemeten 24 dec). valuateAll en de
+ * checker vroegen per mint een prijs op, dus vanaf ~5 tokens kreeg de rest 429 → unchecked
+ * → "waarde onbekend" → swap-bak zonder route → "No swap route" (23 dec: 93 tokens).
+ * price/v3 accepteert tot 50 ids per call: aanvragen binnen ~25 ms worden samengevoegd.
+ * Elke bestaande aanroeper (valuateMint, getPrice) gaat hier automatisch doorheen.
+ */
+const PRICE_BATCH = 50;
+const PRICE_FLUSH_MS = 25;
+let pendingPrices: Map<string, ((r: Lookup<number>) => void)[]> | null = null;
+
+async function fetchPriceChunk(mints: string[]): Promise<Map<string, Lookup<number>>> {
+  const out = new Map<string, Lookup<number>>();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(`${PRICE_URL}?ids=${mints.join(',')}`);
+      if (res.status === 429) {
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+        continue;
+      }
+      if (!res.ok) break;
+      const j = await res.json();
+      // V3: { [mint]: { usdPrice, ... } }. Ontbreekt de mint, dan heeft Jupiter geen prijs.
+      for (const m of mints) {
+        const p = j?.[m]?.usdPrice;
+        out.set(m, { value: typeof p === 'number' && p > 0 ? p : null, failed: false });
+      }
+      return out;
+    } catch {
+      break;
+    }
   }
+  for (const m of mints) out.set(m, { value: null, failed: true });
+  return out;
+}
+
+async function flushPrices() {
+  const batch = pendingPrices;
+  pendingPrices = null;
+  if (!batch) return;
+  const mints = [...batch.keys()];
+  for (let i = 0; i < mints.length; i += PRICE_BATCH) {
+    const chunk = mints.slice(i, i + PRICE_BATCH);
+    const results = await fetchPriceChunk(chunk);
+    for (const m of chunk) for (const resolve of batch.get(m) ?? []) resolve(results.get(m)!);
+  }
+}
+
+function fetchPrice(mint: string): Promise<Lookup<number>> {
+  return new Promise((resolve) => {
+    if (!pendingPrices) {
+      pendingPrices = new Map();
+      setTimeout(flushPrices, PRICE_FLUSH_MS);
+    }
+    const waiting = pendingPrices.get(mint) ?? [];
+    waiting.push(resolve);
+    pendingPrices.set(mint, waiting);
+  });
 }
 
 /** Bekende prijs (USD) of null. */

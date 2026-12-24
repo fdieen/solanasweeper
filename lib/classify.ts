@@ -73,6 +73,31 @@ export function hasValue(v: Valuation | undefined): boolean {
   return Boolean(v.hasRoute || v.hasPrice || v.inTokenList);
 }
 
+/** Boven deze USD-waarde is een token een positie, geen restje (zie ook DUST_PRESELECT_MAX_USD). */
+export const DUST_MAX_USD = 10;
+
+/**
+ * Dode memecoin: Jupiter gaf een echt antwoord en heeft géén route naar SOL, maar de
+ * Price API houdt nog een (oude) prijs vast, en die prijs maakt het geheel minder dan
+ * DUST_MAX_USD waard. Zo'n token is niet te verkopen; zonder burn bleef het account met
+ * zijn rent voor altijd staan (23 dec: 93 tokens bij één wallet, die de gebruiker daarna
+ * bij een andere tool liet verbranden). Telt als junk, mag dus in de burn-bak.
+ * Nooit bij: mislukte opvraag (unchecked), een route, een tokenlijst-vermelding, of een
+ * waarde vanaf DUST_MAX_USD.
+ */
+export function isDeadWithStalePrice(h: TokenHolding, v: Valuation | undefined): boolean {
+  if (!v || v.unchecked || v.hasRoute || v.inTokenList || !v.hasPrice) return false;
+  if (!v.usdPrice) return false;
+  const amount = Number(h.amountRaw) / 10 ** h.decimals;
+  if (!Number.isFinite(amount)) return false;
+  return amount * v.usdPrice < DUST_MAX_USD;
+}
+
+/** Fungible token dat verbrand mag worden: geen enkele waarde-indicatie, of dood met oude prijs. */
+export function isBurnableJunk(h: TokenHolding, v: Valuation | undefined): boolean {
+  return !hasValue(v) || isDeadWithStalePrice(h, v);
+}
+
 /**
  * Bepaalt de categorie van één token.
  * Belangrijk: zodra hasValue(v) → 'swap'. Een token met route/prijs kan
@@ -84,12 +109,13 @@ export function classifyToken(h: TokenHolding, v: Valuation | undefined): Catego
   if (h.frozen && !(h.amountRaw === '0' && h.programId.equals(TOKEN_PROGRAM_ID))) return 'skip-frozen';
   // Swappen kan nog (owner mag transfereren); sluiten/burn+close niet — de burn-tx
   // sluit het account erna en zou dus als geheel falen.
-  if (h.closeLocked && (h.amountRaw === '0' || h.isNft || !hasValue(v))) return 'skip-close-locked';
+  if (h.closeLocked && (h.amountRaw === '0' || h.isNft || isBurnableJunk(h, v))) return 'skip-close-locked';
   if (h.amountRaw === '0') return 'empty';      // Fun Mode
   if (h.isNft) return 'nft';                    // NFT → opt-in burn, nooit swap
   if (NEVER_BURN_MINTS.has(h.mint.toBase58())) return 'swap';
+  if (isDeadWithStalePrice(h, v)) return 'burn'; // dood: oude prijs, geen route, < $10
   if (hasValue(v)) return 'swap';               // WAARDE → nooit burnen
-  return 'burn';                                 // junk → opt-in burn-kandidaat
+  return 'burn';                                 // junk → burn-kandidaat (voorgevinkt)
 }
 
 export type Buckets = {
