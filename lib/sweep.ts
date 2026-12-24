@@ -43,6 +43,8 @@ import {
 } from '@solana/spl-token';
 import { addFeeInstructions } from './fees';
 import { FEE_BPS } from './pricing';
+import { getPriorityFee } from './priorityFee';
+import type { ConfirmOutcome } from './solanaProxy';
 import { CLOSE_FEE_ENABLED, MIN_EXCESS_LAMPORTS, TOKEN_ACCOUNT_SIZE, rawHasForeignCloseAuthority } from './funMode';
 
 /* ── Config ── */
@@ -307,7 +309,9 @@ function estimateTxFee(tx: Transaction): number {
 
 /** Korte technische regel voor de logging: programmafout + de relevante logregels. */
 function simDetail(err: unknown, logs: string[]): string {
-  const tail = logs.filter((l) => /error|failed|insufficient|invalid|mismatch/i.test(l)).slice(-2).join(' / ');
+  const relevant = logs.filter((l) => /error|failed|insufficient|invalid|mismatch/i.test(l));
+  // Niets herkenbaars in de logs → de laatste regels, zodat er altijd een aanknopingspunt is.
+  const tail = (relevant.length > 0 ? relevant : logs).slice(-2).join(' / ');
   return [JSON.stringify(err), tail].filter(Boolean).join(' :: ').replace(/\s+/g, ' ').slice(0, 300);
 }
 
@@ -338,7 +342,8 @@ export async function preflight(
 
   // De sweep brengt zelf SOL binnen, dus alleen de tx-fee + reserve moet er nú al staan.
   if (balance < txFee + MIN_WALLET_RESERVE) {
-    const need = ((txFee + MIN_WALLET_RESERVE - balance) / LAMPORTS_PER_SOL).toFixed(4);
+    // Naar boven afronden: anders staat er bij een klein tekort "at least 0.0000 SOL".
+    const need = (Math.ceil(((txFee + MIN_WALLET_RESERVE - balance) / LAMPORTS_PER_SOL) * 10_000) / 10_000).toFixed(4);
     throw new PreflightError(
       'insufficient_sol',
       `Your wallet does not have enough SOL to pay the network fee. Add at least ${need} SOL and try again.`,
@@ -466,6 +471,34 @@ export function humanizeSendError(e: unknown): string {
   return humanizeSweepError(e);
 }
 
+export const NOT_LANDED_MESSAGE = 'The network dropped this transaction. Nothing changed. Please retry.';
+export const RETRY_APPROVAL_MESSAGE = 'The network dropped a transaction. Approve it once more in your wallet to retry.';
+
+/** Niet-bevestigde uitkomst → foutcode + logtekst voor sweep_events en tekst voor de UI. */
+export function describeConfirmFailure(
+  outcome: Exclude<ConfirmOutcome, { status: 'confirmed' }>,
+): { errorCode: 'tx_failed' | 'not_landed' | 'not_confirmed'; uiMessage: string; logMessage: string } {
+  if (outcome.status === 'tx_failed') {
+    return {
+      errorCode: 'tx_failed',
+      uiMessage: 'This transaction failed on the network. Only the network fee was charged. Please retry.',
+      logMessage: `Failed on-chain: ${JSON.stringify(outcome.err)}`.slice(0, 300),
+    };
+  }
+  if (outcome.status === 'not_landed') {
+    return {
+      errorCode: 'not_landed',
+      uiMessage: NOT_LANDED_MESSAGE,
+      logMessage: 'Never landed before the blockhash expired',
+    };
+  }
+  return {
+    errorCode: 'not_confirmed',
+    uiMessage: 'We could not confirm this transaction. Check your wallet before you retry.',
+    logMessage: 'Status unknown: RPC gave no definitive answer',
+  };
+}
+
 /** UI-tekst + technisch detail, voor de message-kolom van sweep_events. */
 export function withErrorDetail(uiMessage: string, e: unknown): string {
   const d = errorDetail(e);
@@ -522,8 +555,12 @@ export async function planFromAccounts(params: {
 }): Promise<SweepPlan> {
   const {
     connection, owner, accounts, feeWallet, blockhash,
-    referrer = null, computeUnitPrice,
+    referrer = null,
   } = params;
+  // Eén priority fee voor de hele planning (Fun én Pro komen hierlangs).
+  const computeUnitPrice = params.computeUnitPrice ?? (accounts.length > 0
+    ? await getPriorityFee(connection, [owner, ...(feeWallet ? [feeWallet] : []), ...accounts.map((a) => a.address)])
+    : undefined);
   const skipped: SkippedAccount[] = [...(params.skipped ?? [])];
   const closeable = accounts;
   const transactions: Transaction[] = [];
