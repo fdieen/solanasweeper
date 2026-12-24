@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { GUIDE_ARTICLES } from "@/lib/guide";
 import { BLOG_ARTICLES } from "@/lib/blog";
 import { ERROR_PAGES } from "@/lib/errors";
+import { LANDING_PAGES } from "@/lib/landings";
 
 const SITE_URL = "https://solanasweeper.com";
 
@@ -20,7 +21,7 @@ const CONTENT_UPDATED: Record<string, string> = {
   "": "2026-08-15",
   "/how-it-works": "2026-08-15",
   "/safety": "2026-08-15",
-  "/faq": "2026-08-15",
+  "/faq": "2026-12-24",
   "/guide": "2026-07-09",
   "/blog": "2026-09-19",
   "/errors": "2026-09-20",
@@ -67,5 +68,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: "monthly",
   }));
 
-  return [...staticEntries, ...guideEntries, ...blogEntries, ...errorEntries];
+  const landingEntries: MetadataRoute.Sitemap = LANDING_PAGES.map((p) => ({
+    url: `${SITE_URL}/${p.slug}`,
+    lastModified: p.dateModified,
+    changeFrequency: "monthly",
+  }));
+
+  return [...staticEntries, ...landingEntries, ...guideEntries, ...blogEntries, ...errorEntries];
 }

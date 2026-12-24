@@ -177,7 +177,7 @@ export default function BlogWalletCleanerComparison() {
           </p>
           <p>
             If your dust is worthless and you are comfortable in a terminal,{' '}
-            <code>spl-token close --gc</code> in the Solana CLI closes empty accounts for free.
+            <code>spl-token gc --close-empty-associated-accounts</code> in the Solana CLI closes empty accounts for free.
             Every tool on this list, us included, is selling batching, checks and a screen, not
             a capability you lack.
           </p>

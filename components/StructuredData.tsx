@@ -19,6 +19,7 @@ import { FAQS } from '@/lib/faq';
 import { GUIDE_ARTICLES, type GuideArticle } from '@/lib/guide';
 import { BLOG_ARTICLES, type BlogArticle } from '@/lib/blog';
 import { ERROR_PAGES, type ErrorPage } from '@/lib/errors';
+import type { LandingPage } from '@/lib/landings';
 
 const SITE_URL = 'https://solanasweeper.com';
 
@@ -257,6 +258,37 @@ export function ErrorSchema({ page }: { page: ErrorPage }) {
             { name: 'Home', url: SITE_URL },
             { name: 'Errors', url: `${SITE_URL}/errors` },
             { name: page.code ?? page.h1, url },
+          ]),
+        ],
+      }}
+    />
+  );
+}
+
+/** Article + breadcrumb voor een SEO-landingspagina op de root. */
+export function LandingSchema({ page }: { page: LandingPage }) {
+  const url = `${SITE_URL}/${page.slug}`;
+  return (
+    <JsonLd
+      data={{
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Article',
+            '@id': `${url}#article`,
+            headline: page.title,
+            description: page.description,
+            datePublished: page.datePublished,
+            dateModified: page.dateModified,
+            author: ORG_REF,
+            publisher: ORG_REF,
+            mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+            image: OG_IMAGE,
+            inLanguage: 'en',
+          },
+          breadcrumb([
+            { name: 'Home', url: SITE_URL },
+            { name: page.h1, url },
           ]),
         ],
       }}
