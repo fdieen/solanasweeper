@@ -71,8 +71,8 @@ export default function FeeAccountPage() {
         s = await sendSigned(conn, signed.serialize());
       }
       setSig(s);
-      const ok = await pollConfirm(conn, s, { lastValidBlockHeight });
-      if (!ok) throw new Error('Transaction was not confirmed. Check it on Solscan and try again.');
+      const outcome = await pollConfirm(conn, s, { lastValidBlockHeight });
+      if (outcome.status !== 'confirmed') throw new Error('Transaction was not confirmed. Check it on Solscan and try again.');
       await check();
     } catch (e) {
       setStatus('error');

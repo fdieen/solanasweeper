@@ -17,6 +17,7 @@ const ALLOWED_METHODS = new Set<string>([
   'sendTransaction',
   'simulateTransaction',
   'getFeeForMessage',
+  'getRecentPrioritizationFees', // priority fee op close/burn (lib/priorityFee)
   'getTokenAccountsByOwner',
   'getAccountInfo',
   'getMultipleAccounts',

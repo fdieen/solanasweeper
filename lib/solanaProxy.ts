@@ -79,9 +79,26 @@ export async function blockhashExpired(connection: Connection, lastValidBlockHei
 }
 
 /**
+ * Uitkomst van een verstuurde transactie:
+ *  - confirmed:  geland en geslaagd
+ *  - tx_failed:  geland maar on-chain mislukt (err = de fout van het netwerk)
+ *  - not_landed: geen status én de blockhash is aantoonbaar verlopen, dus hij kan nooit
+ *                meer landen. Alleen dan is opnieuw bouwen veilig.
+ *  - unknown:    status niet te achterhalen (RPC-storing). Niet automatisch opnieuw doen.
+ */
+export type ConfirmOutcome =
+  | { status: 'confirmed' }
+  | { status: 'tx_failed'; err: unknown }
+  | { status: 'not_landed' }
+  | { status: 'unknown' };
+
+/** Levensduur van een blockhash (150 blocks) plus marge voor een achterlopende node. */
+const BLOCKHASH_MAX_AGE_BLOCKS = 170;
+
+/**
  * Bevestig meerdere transacties tegelijk met één getSignatureStatuses-call per ronde
  * (max 256 signatures). Stopt pas als alles beslist is: bevestigd, mislukt, of de
- * blockhash is aantoonbaar verlopen. Geeft per signature true/false terug.
+ * blockhash is aantoonbaar verlopen. Geeft per signature een ConfirmOutcome terug.
  *
  * Vroeger pollde elke tx 45 s los. Transacties die net daarna landden werden als
  * "not confirmed" gelogd en gemeld terwijl de SOL wél terug was.
@@ -91,10 +108,19 @@ export async function pollConfirmMany(
   signatures: string[],
   lastValidBlockHeight?: number,
   { intervalMs = 1500, maxMs = 120_000 }: { intervalMs?: number; maxMs?: number } = {},
-): Promise<boolean[]> {
-  const result: (boolean | null)[] = signatures.map(() => null);
+): Promise<ConfirmOutcome[]> {
+  const result: (ConfirmOutcome | null)[] = signatures.map(() => null);
   const openIdx = () => result.map((r, i) => (r === null ? i : -1)).filter((i) => i >= 0);
+  if (signatures.length === 0) return [];
   const started = Date.now();
+  // Onbekende lastValidBlockHeight (Jupiter-swaps): de tx is al verstuurd, dus zijn
+  // blockhash kan nooit langer leven dan 150 blocks vanaf nu.
+  let lastValid = lastValidBlockHeight;
+  if (lastValid === undefined) {
+    try {
+      lastValid = (await connection.getBlockHeight('confirmed')) + BLOCKHASH_MAX_AGE_BLOCKS;
+    } catch { /* geen grens bekend → hooguit 'unknown' na maxMs */ }
+  }
   let round = 0;
   while (openIdx().length > 0) {
     const open = openIdx();
@@ -102,32 +128,40 @@ export async function pollConfirmMany(
       const { value } = await connection.getSignatureStatuses(open.map((i) => signatures[i]));
       value.forEach((st, k) => {
         if (!st) return;
-        if (st.err) result[open[k]] = false;
-        else if (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized') result[open[k]] = true;
+        if (st.err) result[open[k]] = { status: 'tx_failed', err: st.err };
+        else if (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized') {
+          result[open[k]] = { status: 'confirmed' };
+        }
       });
     } catch {
       // tijdelijke fout → blijven pollen
     }
     if (openIdx().length === 0) break;
-    // Elke 4 rondes: is de blockhash verlopen, dan kan er niets meer landen. Nog één
-    // laatste status-check met history, dan is het antwoord definitief.
+    // Elke 4 rondes (en bij de tijdslimiet): is de blockhash verlopen, dan kan er niets
+    // meer landen. Nog één status-check met history, dan is het antwoord definitief.
     round++;
     const timedOut = Date.now() - started > maxMs;
-    const expired = !timedOut && lastValidBlockHeight !== undefined && round % 4 === 0
-      && (await blockhashExpired(connection, lastValidBlockHeight));
+    const expired = lastValid !== undefined && (timedOut || round % 4 === 0)
+      && (await blockhashExpired(connection, lastValid));
     if (timedOut || expired) {
+      // Even wachten: de node die de status geeft kan achterlopen op die van de blockhoogte.
+      await new Promise((r) => setTimeout(r, intervalMs));
       const left = openIdx();
       try {
         const { value } = await connection.getSignatureStatuses(left.map((i) => signatures[i]), {
           searchTransactionHistory: true,
         });
-        value.forEach((st, k) => { result[left[k]] = Boolean(st && !st.err); });
-      } catch { /* blijft null → false */ }
+        value.forEach((st, k) => {
+          result[left[k]] = st
+            ? (st.err ? { status: 'tx_failed', err: st.err } : { status: 'confirmed' })
+            : { status: expired ? 'not_landed' : 'unknown' };
+        });
+      } catch { /* blijft null → unknown */ }
       break;
     }
     await new Promise((r) => setTimeout(r, intervalMs));
   }
-  return result.map((r) => r === true);
+  return result.map((r) => r ?? { status: 'unknown' });
 }
 
 /** Bevestig een transactie via HTTP-polling (geen WebSocket). */
@@ -135,7 +169,7 @@ export async function pollConfirm(
   connection: Connection,
   signature: string,
   { tries = 60, intervalMs = 1500, lastValidBlockHeight }: { tries?: number; intervalMs?: number; lastValidBlockHeight?: number } = {}
-): Promise<boolean> {
+): Promise<ConfirmOutcome> {
   // Met lastValidBlockHeight: wachten tot het definitief is. Zonder (bv. een tx die de
   // wallet zelf verstuurde): na tries × interval nog één history-check, zodat een tx die
   // net te laat landde niet als mislukt telt.
