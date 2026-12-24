@@ -10,11 +10,12 @@ import { classifyHoldings, type TokenHolding, type Valuation } from '@/lib/class
 import { lamportsToSol, FEE_BPS, MIN_SOL_FOR_CLOSE, MIN_SOL_FOR_SWAP } from '@/lib/funMode';
 import { SWAP_FEE_BPS } from '@/lib/pricing';
 import {
-  planFromAccounts, humanizeSweepError, humanizeSendError, withErrorDetail, PreflightError,
-  BLOCKHASH_EXPIRED_MESSAGE, type CloseableAccount, type SkipReason,
+  planFromAccounts, humanizeSweepError, humanizeSendError, withErrorDetail, describeConfirmFailure, PreflightError,
+  BLOCKHASH_EXPIRED_MESSAGE, NOT_LANDED_MESSAGE, RETRY_APPROVAL_MESSAGE, type CloseableAccount, type SkipReason,
 } from '@/lib/sweep';
 import { logSweepEvent, logSkipsByReason } from '@/lib/events';
-import { buildBurnBatches, filterBurnSafe, isPreselectableDust, usdValueOf, DUST_PRESELECT_MAX_USD } from '@/lib/proMode';
+import { getPriorityFee } from '@/lib/priorityFee';
+import { buildBurnBatches, buildBurnBatchTransaction, filterBurnSafe, isPreselectableDust, usdValueOf, DUST_PRESELECT_MAX_USD } from '@/lib/proMode';
 import { getQuote, buildSwapTransaction } from '@/lib/jupiter';
 import { resolveReferrer, recordReferralPayout, shortAddress } from '@/lib/referral';
 import { splitFee } from '@/lib/fees';
@@ -96,6 +97,7 @@ export default function ProMode() {
   const [nftSel, setNftSel] = useState<Set<string>>(new Set());
 
   const [ackPermanent, setAckPermanent] = useState(false);
+  const [retrying, setRetrying] = useState(false); // gedropte tx: tweede handtekening nodig
   const [errorMsg, setErrorMsg] = useState('');
   const [balance, setBalance] = useState<number | null>(null); // wallet-SOL, voor de gas-check in de render
   const [result, setResult] = useState<ProResult | null>(null);
@@ -206,6 +208,8 @@ export default function ProMode() {
   // tot 45 s op bevestiging vóór de volgende ging, waardoor de blockhash van de latere
   // txs verliep en ze allemaal faalden. sendRawTransaction met preflight laat de node
   // simuleren met ónze blockhash (simulateTransaction vervangt die stilletjes).
+  // notLanded: indices van txs die het netwerk heeft gedropt. Die staan NIET in skipped;
+  // de aanroeper beslist of ze een herkansing krijgen.
   async function sendAndCount(
     conn: ReturnType<typeof getProxyConnection>,
     signed: AnyTx[],
@@ -215,6 +219,7 @@ export default function ProMode() {
     let ok = 0;
     const skipped: SkipDetail[] = [];
     const confirmedTxs: { i: number; sig: string }[] = [];
+    const notLanded: number[] = [];
     const skipAll = (labels: string[], reason: string) => {
       for (const label of labels) skipped.push({ label, reason });
     };
@@ -240,7 +245,8 @@ export default function ProMode() {
     sent.forEach(({ i, sig }, k) => {
       const labels = labelsPerTx[i] ?? [];
       const planned = labels.length;
-      if (results[k]) {
+      const outcome = results[k];
+      if (outcome.status === 'confirmed') {
         ok += planned;
         confirmedTxs.push({ i, sig });
         logSweepEvent({
@@ -248,15 +254,26 @@ export default function ProMode() {
           signature: sig, accountsPlanned: planned, accountsDone: planned,
         });
       } else {
-        skipAll(labels, 'Not confirmed in time — nothing was changed. Please retry.');
+        const failure = describeConfirmFailure(outcome);
+        if (outcome.status === 'not_landed') notLanded.push(i);
+        else skipAll(labels, failure.uiMessage);
         logSweepEvent({
           wallet, mode: 'pro', phase: 'confirm', outcome: 'error',
-          errorCode: 'not_confirmed', signature: sig, message: 'Not confirmed before the blockhash expired',
+          errorCode: failure.errorCode, signature: sig, message: failure.logMessage,
           accountsPlanned: planned, accountsDone: 0,
         });
       }
     });
-    return { ok, skipped, confirmed: confirmedTxs };
+    return { ok, skipped, confirmed: confirmedTxs, notLanded };
+  }
+
+  function logRetryFailed(e: unknown, planned: number) {
+    console.error('retry failed', e);
+    logSweepEvent({
+      wallet: address ?? '', mode: 'pro', phase: 'sign', outcome: 'error',
+      errorCode: 'retry_failed', message: withErrorDetail(humanizeSweepError(e), e),
+      accountsPlanned: planned, accountsDone: 0,
+    });
   }
 
   /**
@@ -266,15 +283,22 @@ export default function ProMode() {
    * als de closes: signTransaction/signAllTransactions → sendRawTransaction → pollConfirm.
    * Indices in `confirmed` verwijzen altijd terug naar de oorspronkelijke txs, zodat de
    * referral-registratie en de SOL-telling de juiste batch pakken.
+   * Elke poging bouwt de tx opnieuw via `build`, met een verse blockhash; een gedropte burn
+   * wordt één keer opnieuw aangeboden.
    */
-  async function sendBurnGroup(conn: ReturnType<typeof getProxyConnection>, txs: AnyTx[], labelsPerTx: string[][]) {
+  async function sendBurnGroup(
+    conn: ReturnType<typeof getProxyConnection>,
+    build: (i: number, blockhash: string) => Transaction,
+    labelsPerTx: string[][],
+  ) {
     const signer = walletProvider as SolanaSigner;
     let ok = 0;
     const skipped: SkipDetail[] = [];
     const confirmedTxs: { i: number; sig: string }[] = [];
-    if (txs.length === 0) return { ok, skipped, confirmed: confirmedTxs };
+    if (labelsPerTx.length === 0) return { ok, skipped, confirmed: confirmedTxs };
 
-    const pending = txs.map((_, i) => i); // nog niet afgehandeld
+    let pending = labelsPerTx.map((_, i) => i); // nog niet afgehandeld
+    const retried = new Set<number>();
 
     if (supportsSignAndSend(signer) && signer.signAndSendTransaction) {
       const wallet = address ?? '';
@@ -286,11 +310,9 @@ export default function ProMode() {
           // Elke burn vraagt een eigen approval; verse blockhash per tx zodat een
           // gebruiker die rustig doorklikt niet tegen een verlopen blockhash aanloopt.
           const bh = await freshBlockhash(conn);
-          const tx = txs[i];
-          if (tx instanceof Transaction) tx.recentBlockhash = bh.blockhash;
-          const sig = await signer.signAndSendTransaction(tx);
-          const confirmed = await pollConfirm(conn, sig, { lastValidBlockHeight: bh.lastValidBlockHeight });
-          if (confirmed) {
+          const sig = await signer.signAndSendTransaction(build(i, bh.blockhash));
+          const outcome = await pollConfirm(conn, sig, { lastValidBlockHeight: bh.lastValidBlockHeight });
+          if (outcome.status === 'confirmed') {
             ok += planned;
             confirmedTxs.push({ i, sig });
             logSweepEvent({
@@ -298,12 +320,18 @@ export default function ProMode() {
               signature: sig, accountsPlanned: planned, accountsDone: planned,
             });
           } else {
-            for (const label of labels) skipped.push({ label, reason: 'Not confirmed in time — nothing was burned. Please retry.' });
+            const failure = describeConfirmFailure(outcome);
             logSweepEvent({
               wallet, mode: 'pro', phase: 'confirm', outcome: 'error',
-              errorCode: 'not_confirmed', signature: sig, message: 'Burn not confirmed in time',
+              errorCode: failure.errorCode, signature: sig, message: `Burn: ${failure.logMessage}`,
               accountsPlanned: planned, accountsDone: 0,
             });
+            if (outcome.status === 'not_landed' && !retried.has(i)) {
+              retried.add(i);
+              setRetrying(true);
+              continue; // blijft vooraan in pending → nog één keer aanbieden
+            }
+            for (const label of labels) skipped.push({ label, reason: failure.uiMessage });
           }
         } catch (e) {
           // Wallet kent de methode niet → deze tx NIET als mislukt tellen; hij gaat
@@ -321,24 +349,35 @@ export default function ProMode() {
             errorCode: 'burn_send_failed', message: withErrorDetail(reason, e), accountsPlanned: planned, accountsDone: 0,
           });
         }
+        setRetrying(false);
         pending.shift();
       }
     }
 
-    if (pending.length > 0) {
-      // Fallback: zelf tekenen en versturen. signGroup gooit als de wallet ook dit niet
-      // kan — die fout landt in humanizeSweepError met een leesbare tekst.
-      const bh = await freshBlockhash(conn);
-      for (const i of pending) {
-        const tx = txs[i];
-        if (tx instanceof Transaction) tx.recentBlockhash = bh.blockhash;
+    // Fallback: zelf tekenen en versturen, met één herkansing voor gedropte txs. signGroup
+    // gooit als de wallet ook dit niet kan; bij de eerste poging landt die fout in
+    // humanizeSweepError. Bij de herkansing vangen we hem, zodat het resultaat blijft staan.
+    for (let attempt = 0; pending.length > 0; attempt++) {
+      try {
+        const bh = await freshBlockhash(conn);
+        const signed = await signGroup(pending.map((i) => build(i, bh.blockhash)));
+        const res = await sendAndCount(conn, signed, pending.map((i) => labelsPerTx[i] ?? []), bh.lastValidBlockHeight);
+        ok += res.ok;
+        skipped.push(...res.skipped);
+        for (const c of res.confirmed) confirmedTxs.push({ i: pending[c.i], sig: c.sig });
+        pending = res.notLanded.map((k) => pending[k]);
+        if (pending.length === 0) break;
+      } catch (e) {
+        if (attempt === 0) throw e;
+        logRetryFailed(e, pending.reduce((s, i) => s + (labelsPerTx[i] ?? []).length, 0));
       }
-      const signed = await signGroup(pending.map((i) => txs[i]));
-      const res = await sendAndCount(conn, signed, pending.map((i) => labelsPerTx[i] ?? []), bh.lastValidBlockHeight);
-      ok += res.ok;
-      skipped.push(...res.skipped);
-      for (const c of res.confirmed) confirmedTxs.push({ i: pending[c.i], sig: c.sig });
+      if (attempt > 0) {
+        for (const i of pending) for (const label of labelsPerTx[i] ?? []) skipped.push({ label, reason: NOT_LANDED_MESSAGE });
+        break;
+      }
+      setRetrying(true);
     }
+    setRetrying(false);
 
     return { ok, skipped, confirmed: confirmedTxs };
   }
@@ -347,6 +386,7 @@ export default function ProMode() {
     if (!address) return;
     track('sweep_started', { mode: 'pro' });
     setPhase('working');
+    setRetrying(false);
     setErrorMsg('');
     setSwept(null);
     try {
@@ -399,7 +439,14 @@ export default function ProMode() {
       const closeBuilt = await planFromAccounts({
         connection: conn, owner, accounts: closeAccounts, feeWallet, blockhash, referrer,
       });
-      const burnBuilt = buildBurnBatches({ owner, accounts: burnSafe, feeWallet, blockhash, referrer });
+      const burnUnitPrice = burnSafe.length > 0
+        ? await getPriorityFee(conn, [
+            owner, ...(feeWallet ? [feeWallet] : []), ...burnSafe.flatMap((h) => [h.tokenAccount, h.mint]),
+          ])
+        : 0;
+      const burnBuilt = buildBurnBatches({
+        owner, accounts: burnSafe, feeWallet, blockhash, referrer, computeUnitPrice: burnUnitPrice,
+      });
       const closeLabels = closeBuilt.batches.map((b) => b.map((a) => shortMint(a.mint)));
       const burnLabels = burnBuilt.batches.map((b) => b.map(labelOf));
 
@@ -453,16 +500,68 @@ export default function ProMode() {
         });
       }
       const closeRes = closesExpired
-        ? { ok: 0, confirmed: [] as { i: number; sig: string }[],
+        ? { ok: 0, confirmed: [] as { i: number; sig: string }[], notLanded: [] as number[],
             skipped: closeLabels.flat().map((label) => ({ label, reason: BLOCKHASH_EXPIRED_MESSAGE })) }
         : await sendAndCount(conn, signedCloses, closeLabels, closeHash.lastValidBlockHeight);
 
       // Swaps direct na de closes versturen — vroeger pas ná de burns, die elk een eigen
       // approval vragen; tegen die tijd was Jupiter's blockhash vaak al verlopen.
       const swapRes = await sendAndCount(conn, signedVersioned, swapLabels);
+      // Gedropte swaps niet automatisch opnieuw: de quote is verouderd, en een nieuwe prijs
+      // hoort de gebruiker eerst te zien.
+      for (const i of swapRes.notLanded) {
+        for (const label of swapLabels[i]) swapRes.skipped.push({ label, reason: NOT_LANDED_MESSAGE });
+      }
+
+      // Bevestigde closes met hun batch, over beide pogingen heen.
+      const confirmedCloses = closeRes.confirmed.map((c) => ({ batch: closeBuilt.batches[c.i], sig: c.sig }));
+      let closedCount = closeRes.ok;
+
+      // Gedropte closes één keer opnieuw: verse stand, verse blockhash, nieuwe handtekening.
+      // Pas ná de swaps, anders verloopt de blockhash van de al getekende swaps.
+      const droppedCloses = closeRes.notLanded.flatMap((i) => closeBuilt.batches[i]);
+      if (droppedCloses.length > 0) {
+        setRetrying(true);
+        let unresolved = droppedCloses; // nog zonder uitkomst als er iets gooit
+        try {
+          const { blockhash: retryPlanHash } = await freshBlockhash(conn);
+          const retry = await planFromAccounts({
+            connection: conn, owner, accounts: droppedCloses, feeWallet, blockhash: retryPlanHash, referrer,
+          });
+          // Bij de gewone planner-skips voegen: die worden hieronder al getoond en gelogd.
+          closeBuilt.skipped.push(...retry.skipped);
+          closeBuilt.errors.push(...retry.errors);
+          closeBuilt.errorDetails.push(...retry.errorDetails);
+          unresolved = retry.batches.flat();
+          if (retry.transactions.length > 0) {
+            const retryHash = await freshBlockhash(conn);
+            for (const tx of retry.transactions) tx.recentBlockhash = retryHash.blockhash;
+            const retrySigned = await signGroup(retry.transactions);
+            if (await blockhashExpired(conn, retryHash.lastValidBlockHeight)) {
+              throw new Error('Blockhash expired while waiting for the retry approval');
+            }
+            const retryLabels = retry.batches.map((b) => b.map((a) => shortMint(a.mint)));
+            const res = await sendAndCount(conn, retrySigned, retryLabels, retryHash.lastValidBlockHeight);
+            unresolved = res.notLanded.flatMap((i) => retry.batches[i]);
+            closedCount += res.ok;
+            closeRes.skipped.push(...res.skipped);
+            confirmedCloses.push(...res.confirmed.map((c) => ({ batch: retry.batches[c.i], sig: c.sig })));
+          }
+        } catch (e) {
+          logRetryFailed(e, unresolved.length);
+        }
+        for (const a of unresolved) closeRes.skipped.push({ label: shortMint(a.mint), reason: NOT_LANDED_MESSAGE });
+        setRetrying(false);
+      }
 
       // Burns: wallet tekent én verstuurt zelf (veilige Phantom-route).
-      const burnRes = await sendBurnGroup(conn, burnBuilt.transactions, burnLabels);
+      const burnRes = await sendBurnGroup(
+        conn,
+        (i, hash) => buildBurnBatchTransaction({
+          owner, accounts: burnBuilt.batches[i], feeWallet, blockhash: hash, referrer, computeUnitPrice: burnUnitPrice,
+        }),
+        burnLabels,
+      );
 
       // Referral-payouts registreren voor bevestigde close- en burn-batches. De fee-split
       // zit alleen op de rent-fee (SystemProgram-transfer), niet op de Jupiter-swap-fee.
@@ -475,21 +574,20 @@ export default function ProMode() {
           // Alleen de signature melden; de server verifieert + leidt de rest af.
           if (referrerLamports > 0) recordReferralPayout(sig);
         };
-        for (const c of closeRes.confirmed) {
-          rec(closeBuilt.batches[c.i].reduce((s, a) => s + a.rentLamports, 0), c.sig);
+        for (const c of confirmedCloses) {
+          rec(c.batch.reduce((s, a) => s + a.rentLamports, 0), c.sig);
         }
         for (const c of burnRes.confirmed) {
           rec(burnBuilt.batches[c.i].reduce((s, a) => s + a.lamports, 0), c.sig);
         }
       }
 
-      const closedCount = closeRes.ok;
       const burnedCount = burnRes.ok;
 
       // Opbrengst UITSLUITEND uit bevestigde transacties — nooit uit het plan. Zonder
       // bevestiging is er niets teruggewonnen en moet er 0.0000 SOL staan.
       const rentLamports =
-        closeRes.confirmed.reduce((sum, c) => sum + closeBuilt.batches[c.i].reduce((s, a) => s + a.rentLamports, 0), 0)
+        confirmedCloses.reduce((sum, c) => sum + c.batch.reduce((s, a) => s + a.rentLamports, 0), 0)
         + burnRes.confirmed.reduce((sum, c) => sum + burnBuilt.batches[c.i].reduce((s, a) => s + a.lamports, 0), 0);
       const swapLamports = swapRes.confirmed.reduce(
             (sum, c) => sum + (freshVals.get(swapHoldings[c.i].mint.toBase58())?.outLamports ?? 0), 0);
@@ -702,7 +800,7 @@ export default function ProMode() {
         {canClean ? 'Review & sign' : 'Nothing to clean'}
       </button>
 
-      {phase === 'working' && <p style={{ ...muted, marginTop: '8px' }}>Working — approve in your wallet…</p>}
+      {phase === 'working' && <p style={{ ...muted, marginTop: '8px' }}>{retrying ? RETRY_APPROVAL_MESSAGE : 'Working — approve in your wallet…'}</p>}
       {phase === 'error' && errorMsg && <p style={{ ...muted, marginTop: '8px', color: 'rgba(255,140,140,0.85)' }}>{errorMsg}</p>}
       {phase === 'done' && result && (
         <>

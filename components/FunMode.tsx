@@ -15,7 +15,8 @@ import {
 } from '@/lib/funMode';
 import { getProxyConnection, sendSigned, scanClosable, freshBlockhash, blockhashExpired, pollConfirmMany } from '@/lib/solanaProxy';
 import {
-  planSweep, humanizeSweepError, humanizeSendError, withErrorDetail, PreflightError, BLOCKHASH_EXPIRED_MESSAGE,
+  planSweep, planFromAccounts, humanizeSweepError, humanizeSendError, withErrorDetail, describeConfirmFailure,
+  PreflightError, BLOCKHASH_EXPIRED_MESSAGE, NOT_LANDED_MESSAGE, RETRY_APPROVAL_MESSAGE, type CloseableAccount,
 } from '@/lib/sweep';
 import { logSweepEvent, logSkipsByReason } from '@/lib/events';
 import { resolveReferrer, recordReferralPayout, shortAddress } from '@/lib/referral';
@@ -62,6 +63,7 @@ export default function FunMode({
   const [accountsShown, setAccountsShown] = useState<ClosableAccount[]>([]);
   const [result, setResult] = useState<{ closed: number; netSol: number; skipped: number } | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [retrying, setRetrying] = useState(false); // gedropte batch: tweede handtekening nodig
   const [notice, setNotice] = useState(''); // uitleg bij overgeslagen batches na een geslaagde sweep
   // Balance aan het adres gekoppeld: geen effect meer dat 'm synchroon op null zet bij een
   // wallet-wissel (extra renderronde), en het saldo van de vorige wallet kan nooit één
@@ -157,6 +159,7 @@ export default function FunMode({
     if (!address) return;
     track('sweep_started', { mode: 'fun' });
     setPhase('working');
+    setRetrying(false);
     setErrorMsg('');
     setNotice('');
     try {
@@ -201,15 +204,14 @@ export default function FunMode({
 
       // Tekenen (1 approval indien mogelijk, anders per tx)
       const signer = walletProvider as SolanaSigner;
-      let signed: Transaction[];
-      if (signer.signAllTransactions) {
-        signed = await signer.signAllTransactions(transactions);
-      } else if (signer.signTransaction) {
-        signed = [];
-        for (const tx of transactions) signed.push(await signer.signTransaction(tx));
-      } else {
-        throw new Error('Wallet cannot sign transactions');
-      }
+      const signAll = async (txs: Transaction[]): Promise<Transaction[]> => {
+        if (signer.signAllTransactions) return signer.signAllTransactions(txs);
+        if (!signer.signTransaction) throw new Error('Wallet cannot sign transactions');
+        const out: Transaction[] = [];
+        for (const tx of txs) out.push(await signer.signTransaction(tx));
+        return out;
+      };
+      const signed = await signAll(transactions);
       track('sweep_signed', { mode: 'fun', transactions: signed.length });
 
       // Stond de wallet-popup te lang open, dan kan niets meer landen. Eén duidelijke
@@ -235,53 +237,111 @@ export default function FunMode({
       // tellen mee in de skipped-melding, naast batches die alsnog on-chain falen.
       let skipped = planSkipped.length;
       let sendError = '';
-      const sent: { i: number; sig: string }[] = [];
-      for (let i = 0; i < signed.length; i++) {
-        const planned = batches[i].length;
-        try {
-          const sig = await sendSigned(conn, signed[i].serialize());
-          sent.push({ i, sig });
-        } catch (e) {
-          console.error('Batch failed', e);
-          skipped += planned;
-          const message = humanizeSendError(e);
-          sendError ||= message;
-          logSweepEvent({
-            wallet: address, mode: 'fun', phase: 'send', outcome: 'error',
-            errorCode: 'send_failed', message: withErrorDetail(message, e),
-            accountsPlanned: planned, accountsDone: 0,
-          });
-        }
-      }
-
-      // 2) Alles tegelijk bevestigen, tot het definitief is (bevestigd of blockhash verlopen).
-      const confirmed = await pollConfirmMany(conn, sent.map((s) => s.sig), lastValidBlockHeight);
-      sent.forEach(({ i, sig }, k) => {
-        const planned = batches[i].length;
-        if (confirmed[k]) {
-          logSweepEvent({
-            wallet: address, mode: 'fun', phase: 'confirm', outcome: 'ok',
-            signature: sig, accountsPlanned: planned, accountsDone: planned,
-          });
-          closed += planned;
-          const batchGross = batches[i].reduce((s, a) => s + a.rentLamports, 0);
-          reclaimed += batchGross;
-          // Referral-payout registreren (fire-and-forget) voor deze bevestigde batch.
-          if (referrer && feeWallet) {
-            const batchFee = Math.floor((batchGross * FEE_BPS) / 10_000);
-            const { referrerLamports } = splitFee(batchFee, referrer);
-            // Alleen de signature melden; de server verifieert + leidt de rest af.
-            if (referrerLamports > 0) recordReferralPayout(sig);
+      // Verstuurt en bevestigt een set batches. Geeft de accounts terug uit batches die het
+      // netwerk bij de eerste poging heeft gedropt; die krijgen hieronder één herkansing.
+      const sendBatches = async (
+        txs: Transaction[], sets: CloseableAccount[][], lastValid: number, canRetry: boolean,
+      ): Promise<CloseableAccount[]> => {
+        const dropped: CloseableAccount[] = [];
+        const sent: { i: number; sig: string }[] = [];
+        for (let i = 0; i < txs.length; i++) {
+          const planned = sets[i].length;
+          try {
+            const sig = await sendSigned(conn, txs[i].serialize());
+            sent.push({ i, sig });
+          } catch (e) {
+            console.error('Batch failed', e);
+            skipped += planned;
+            const message = humanizeSendError(e);
+            sendError ||= message;
+            logSweepEvent({
+              wallet: address, mode: 'fun', phase: 'send', outcome: 'error',
+              errorCode: 'send_failed', message: withErrorDetail(message, e),
+              accountsPlanned: planned, accountsDone: 0,
+            });
           }
-        } else {
-          skipped += planned;
+        }
+
+        // 2) Alles tegelijk bevestigen, tot het definitief is (bevestigd of blockhash verlopen).
+        const outcomes = await pollConfirmMany(conn, sent.map((s) => s.sig), lastValid);
+        sent.forEach(({ i, sig }, k) => {
+          const planned = sets[i].length;
+          const outcome = outcomes[k];
+          if (outcome.status === 'confirmed') {
+            logSweepEvent({
+              wallet: address, mode: 'fun', phase: 'confirm', outcome: 'ok',
+              signature: sig, accountsPlanned: planned, accountsDone: planned,
+            });
+            closed += planned;
+            const batchGross = sets[i].reduce((s, a) => s + a.rentLamports, 0);
+            reclaimed += batchGross;
+            // Referral-payout registreren (fire-and-forget) voor deze bevestigde batch.
+            if (referrer && feeWallet) {
+              const batchFee = Math.floor((batchGross * FEE_BPS) / 10_000);
+              const { referrerLamports } = splitFee(batchFee, referrer);
+              // Alleen de signature melden; de server verifieert + leidt de rest af.
+              if (referrerLamports > 0) recordReferralPayout(sig);
+            }
+            return;
+          }
+          const failure = describeConfirmFailure(outcome);
           logSweepEvent({
             wallet: address, mode: 'fun', phase: 'confirm', outcome: 'error',
-            errorCode: 'not_confirmed', signature: sig,
-            message: 'Not confirmed before the blockhash expired', accountsPlanned: planned, accountsDone: 0,
+            errorCode: failure.errorCode, signature: sig, message: failure.logMessage,
+            accountsPlanned: planned, accountsDone: 0,
+          });
+          if (outcome.status === 'not_landed' && canRetry) {
+            dropped.push(...sets[i]);
+          } else {
+            skipped += planned;
+            sendError ||= failure.uiMessage;
+          }
+        });
+        return dropped;
+      };
+
+      const dropped = await sendBatches(signed, batches, lastValidBlockHeight, true);
+
+      // 3) Gedropte batches één keer opnieuw: verse stand, verse blockhash, nieuwe
+      //    handtekening. Een fout hier (bv. geweigerd) mag de al geslaagde batches niet
+      //    uit het resultaat halen, dus eigen try/catch.
+      if (dropped.length > 0) {
+        setRetrying(true);
+        let unresolved = dropped.length;
+        try {
+          const { blockhash: retryPlanHash } = await freshBlockhash(conn);
+          const retry = await planFromAccounts({
+            connection: conn, owner, accounts: dropped, feeWallet, blockhash: retryPlanHash, referrer,
+          });
+          skipped += retry.skipped.length;
+          unresolved -= retry.skipped.length;
+          if (retry.errors[0]) sendError ||= retry.errors[0];
+          logSkipsByReason({ wallet: address, mode: 'fun', phase: 'preflight' }, retry.skipped.map((sk) => sk.reason));
+          for (const message of retry.errorDetails) {
+            logSweepEvent({ wallet: address, mode: 'fun', phase: 'preflight', outcome: 'error', errorCode: 'batch_preflight_failed', message });
+          }
+          if (retry.transactions.length > 0) {
+            const retryHash = await freshBlockhash(conn);
+            for (const tx of retry.transactions) tx.recentBlockhash = retryHash.blockhash;
+            const retrySigned = await signAll(retry.transactions);
+            if (await blockhashExpired(conn, retryHash.lastValidBlockHeight)) {
+              throw new Error('Blockhash expired while waiting for the retry approval');
+            }
+            unresolved = 0; // vanaf hier telt sendBatches zelf
+            await sendBatches(retrySigned, retry.batches, retryHash.lastValidBlockHeight, false);
+          }
+        } catch (e) {
+          console.error('Retry failed', e);
+          skipped += unresolved;
+          sendError ||= NOT_LANDED_MESSAGE;
+          logSweepEvent({
+            wallet: address, mode: 'fun', phase: 'sign', outcome: 'error',
+            errorCode: 'retry_failed', message: withErrorDetail(humanizeSweepError(e), e),
+            accountsPlanned: unresolved, accountsDone: 0,
           });
         }
-      });
+        setRetrying(false);
+      }
 
       const netLamports = reclaimed - Math.floor((reclaimed * FEE_BPS) / 10_000);
       const sweptResult = { closed, netSol: lamportsToSol(netLamports), skipped };
@@ -337,7 +397,7 @@ export default function FunMode({
         </button>
       )}
       {phase === 'preparing' && <p style={muted}>Checking your accounts…</p>}
-      {phase === 'working' && <p style={muted}>Closing accounts — approve in your wallet…</p>}
+      {phase === 'working' && <p style={muted}>{retrying ? RETRY_APPROVAL_MESSAGE : 'Closing accounts — approve in your wallet…'}</p>}
 
       {phase === 'error' && errorMsg && (
         <p style={{ ...muted, marginTop: '8px', color: 'rgba(255,140,140,0.8)' }}>{errorMsg}</p>
