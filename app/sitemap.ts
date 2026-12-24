@@ -21,7 +21,7 @@ const CONTENT_UPDATED: Record<string, string> = {
   "": "2026-08-15",
   "/how-it-works": "2026-08-15",
   "/safety": "2026-08-15",
-  "/faq": "2026-08-15",
+  "/faq": "2026-12-24",
   "/guide": "2026-07-09",
   "/blog": "2026-09-19",
   "/errors": "2026-09-20",

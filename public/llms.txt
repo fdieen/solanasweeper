@@ -26,7 +26,7 @@ Key facts:
 - Handles Token-2022 withheld transfer fees (harvest before close, avoids custom program error 0x23).
 - Frozen accounts and compressed NFTs are not reclaimed; compressed NFTs hold no per-item rent.
 - Referral program: referrers earn 25% of the platform fee, paid within the sweep transaction.
-- Free alternative for technical users: `spl-token close --gc` in the Solana CLI.
+- Free alternative for technical users: `spl-token gc --close-empty-associated-accounts` in the Solana CLI.
 
 ## Main pages
 - [Home / wallet checker](https://solanasweeper.com/): scan any Solana address and see reclaimable SOL
