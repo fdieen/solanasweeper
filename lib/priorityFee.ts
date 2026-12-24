@@ -2,7 +2,8 @@ import type { Connection, PublicKey } from '@solana/web3.js';
 
 /** Grenzen in microLamports per compute unit. Zelfs op het plafond kost een burn-batch
  *  (400.000 CU) hooguit 0,00008 SOL extra, een close-batch van 17 hooguit 0,000025 SOL. */
-export const PRIORITY_FEE_MIN = 1_000;
+// Rustige accounts melden vaak alleen nul-fees; dan geldt deze ondergrens.
+export const PRIORITY_FEE_MIN = 10_000;
 export const PRIORITY_FEE_MAX = 200_000;
 export const PRIORITY_FEE_FALLBACK = 10_000;
 
