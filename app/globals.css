@@ -749,3 +749,8 @@ html, body {
   0%, 99% { transform: translateY(0); }
   100%    { transform: translateY(110%); }
 }
+
+/* Tap-targets (WCAG 2.5.8, backlog h): footer-links minstens 44px hoog; inline links in
+   lopende tekst krijgen een grotere raakzone zonder dat de regelhoogte verandert. */
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
+main p a, article p a, article li a, main li a { padding-block: 4px; }
