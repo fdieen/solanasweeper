@@ -56,6 +56,22 @@ export const LANDING_PAGES: LandingPage[] = [
     dateModified: '2026-12-25',
     readingTime: '4 min read',
   },
+  {
+    slug: 'solana-dust-to-sol',
+    title: 'Solana Dust to SOL: Sell Leftover Tokens',
+    h1: 'How to turn Solana dust into SOL',
+    description:
+      'Small token leftovers can be sold for SOL through Jupiter, and the emptied accounts closed so their rent comes back too. Check any wallet first, no connection needed.',
+    keywords: [
+      'Solana dust to SOL', 'convert dust to SOL', 'sell Solana dust', 'Solana dust sweeper',
+      'swap small tokens to SOL', 'clean Solana wallet', 'dust tokens Solana',
+    ],
+    excerpt:
+      'To turn Solana dust into SOL, sell each small leftover for SOL through a swap aggregator like Jupiter, then close the empty token account so its rent deposit comes back as well.',
+    datePublished: '2026-12-25',
+    dateModified: '2026-12-25',
+    readingTime: '4 min read',
+  },
 ];
 
 export const getLanding = (slug: string): LandingPage | undefined =>
