@@ -94,7 +94,8 @@ export default function GuideIndex() {
           fontSize: '0.9rem', lineHeight: 1.7, color: 'rgba(255,255,255,0.4)', marginTop: '40px',
         }}>
           Short on time? <a href="/reclaim-solana-rent" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>How to reclaim Solana rent</a>{' '}
-          is the four-minute version. Prefer to just try it? <a href="/" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Check any wallet</a>{' '}
+          is the four-minute version, and <a href="/solana-surplus-rent" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Solana surplus rent</a>{' '}
+          covers the extra SOL in accounts you keep. Prefer to just try it? <a href="/" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Check any wallet</a>{' '}
           to see how much SOL is reclaimable, no connection needed.
         </p>
       </article>

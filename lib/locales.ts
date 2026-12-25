@@ -3,6 +3,8 @@
  * rent tot 0.00204 SOL per oud account, ~0.0013 SOL surplus per gehouden account van vóór
  * september 2026, 10% fee op rent, 2.55% op dust-verkoop, checken zonder verbinden.
  */
+import type { PreviewUi } from '@/lib/previewUi';
+
 export type LocaleCopy = {
   slug: string;       // route, bv. 'ko'
   lang: string;       // BCP-47 voor hreflang / <html lang>
@@ -14,6 +16,8 @@ export type LocaleCopy = {
   safety: string;
   checkerHint: string;
   faq: { q: string; a: string }[];
+  /** Teksten van de checker; ontbrekende velden vallen terug op Engels (PREVIEW_UI_EN). */
+  ui?: Partial<PreviewUi>;
 };
 
 export const LOCALES: LocaleCopy[] = [
@@ -36,6 +40,20 @@ export const LOCALES: LocaleCopy[] = [
       { q: '얼마나 돌려받을 수 있나요?', a: '지갑마다 다릅니다. 오래된 빈 계정 100개면 약 0.2 SOL입니다. 위의 확인 도구로 내 금액을 먼저 보세요.' },
       { q: '어떤 지갑을 지원하나요?', a: 'Phantom, Solflare 및 대부분의 솔라나 지갑을 지원합니다.' },
     ],
+    ui: {
+      title: '아무 지갑이나 확인', subtitle: '연결 필요 없음',
+      intro: '토큰 계정에 잠긴 SOL과 더스트의 가치를 확인하세요.',
+      placeholder: '지갑 주소 붙여넣기', check: '확인', scanning: '온체인 스캔 중…',
+      errEmpty: '먼저 솔라나 지갑 주소를 붙여넣으세요.', errInvalid: '올바른 솔라나 주소가 아닌 것 같습니다.',
+      errBusy: '지금 요청이 많습니다. 몇 초 후 다시 시도하세요.', errNetwork: '이 주소를 스캔하지 못했습니다(네트워크). 다시 시도하세요.',
+      clean: '이 지갑은 이미 깨끗합니다: 빈 계정, 잉여 rent, 팔 더스트가 없습니다.',
+      youGetBack: '돌려받을 수 있는 금액', afterRentFee: '수수료 10% 차감 후', afterSwapFee: '수수료 {p}% 차감 후',
+      dustOne: '팔 수 있는 더스트 토큰 {n}개 ({usd})', dustMany: '팔 수 있는 더스트 토큰 {n}개 ({usd})',
+      dustLabel: '더스트', dustChecking: '가치 확인 중…', dustUnpriced: '가격 확인 불가, Pro Mode에서 확인하세요',
+      ctaAll: '지갑 연결하고 모두 정리하기', ctaReclaim: '지갑 연결하고 되찾기',
+      trust: '시드 문구 불필요 · 모든 항목을 직접 승인 · 자체 컨트랙트 없음', trustLink: '안전한 이유',
+      card: '🪦 공유용 지갑 카드 열기', estimate: '예상치입니다. 모든 항목을 확인하고 모든 거래를 내 지갑에서 직접 서명합니다.',
+    },
   },
   {
     slug: 'id',
@@ -56,6 +74,20 @@ export const LOCALES: LocaleCopy[] = [
       { q: 'Berapa yang bisa kembali?', a: 'Tergantung wallet. 100 akun kosong yang lama sekitar 0.2 SOL. Cek dulu angkamu dengan alat di atas.' },
       { q: 'Wallet apa saja yang didukung?', a: 'Phantom, Solflare, dan sebagian besar wallet Solana lainnya.' },
     ],
+    ui: {
+      title: 'Cek wallet apa pun', subtitle: 'tanpa connect',
+      intro: 'Lihat SOL yang terkunci di akun token kamu dan berapa nilai dust kamu.',
+      placeholder: 'tempel alamat wallet', check: 'Cek', scanning: 'Memindai on-chain…',
+      errEmpty: 'Tempel alamat wallet Solana dulu.', errInvalid: 'Sepertinya itu bukan alamat Solana yang valid.',
+      errBusy: 'Sedang ramai. Coba lagi beberapa detik lagi.', errNetwork: 'Alamat ini gagal dipindai (jaringan). Coba lagi.',
+      clean: 'Wallet ini sudah bersih: tidak ada akun kosong, surplus rent, atau dust untuk dijual.',
+      youGetBack: 'bisa kamu dapatkan kembali', afterRentFee: 'setelah biaya 10%', afterSwapFee: 'setelah biaya {p}%',
+      dustOne: '{n} token dust ({usd}) untuk dijual', dustMany: '{n} token dust ({usd}) untuk dijual',
+      dustLabel: 'Dust', dustChecking: 'mengecek nilai…', dustUnpriced: 'harga tidak tersedia, cek di Pro Mode',
+      ctaAll: 'Connect wallet untuk sapu semuanya', ctaReclaim: 'Connect wallet untuk ambil kembali',
+      trust: 'Tanpa seed phrase · Kamu setujui setiap item · Tanpa kontrak milik kami', trustLink: 'Kenapa aman',
+      card: '🪦 Buka kartu wallet yang bisa dibagikan', estimate: 'Perkiraan. Kamu lihat setiap item dan tanda tangani setiap transaksi di wallet kamu sendiri.',
+    },
   },
   {
     slug: 'tr',
@@ -76,6 +108,20 @@ export const LOCALES: LocaleCopy[] = [
       { q: 'Ne kadar geri alabilirim?', a: 'Cüzdana göre değişir. 100 eski boş hesap yaklaşık 0.2 SOL eder. Önce yukarıdaki araçla kendi rakamını gör.' },
       { q: 'Hangi cüzdanlar destekleniyor?', a: 'Phantom, Solflare ve çoğu Solana cüzdanı.' },
     ],
+    ui: {
+      title: 'Herhangi bir cüzdanı kontrol et', subtitle: 'bağlanmak gerekmez',
+      intro: 'Token hesaplarında kilitli SOL\'u ve dust\'ının değerini gör.',
+      placeholder: 'cüzdan adresini yapıştır', check: 'Kontrol et', scanning: 'Zincir taranıyor…',
+      errEmpty: 'Önce bir Solana cüzdan adresi yapıştır.', errInvalid: 'Bu geçerli bir Solana adresine benzemiyor.',
+      errBusy: 'Şu an yoğun. Birkaç saniye sonra tekrar dene.', errNetwork: 'Bu adres taranamadı (ağ). Tekrar dene.',
+      clean: 'Bu cüzdan zaten temiz: boş hesap, fazla rent veya satılacak dust yok.',
+      youGetBack: 'geri alabileceğin', afterRentFee: '%10 ücret sonrası', afterSwapFee: '%{p} ücret sonrası',
+      dustOne: 'Satılacak {n} dust token ({usd})', dustMany: 'Satılacak {n} dust token ({usd})',
+      dustLabel: 'Dust', dustChecking: 'değer kontrol ediliyor…', dustUnpriced: 'fiyatlanamadı, Pro Mode\'da kontrol et',
+      ctaAll: 'Cüzdanı bağla ve hepsini süpür', ctaReclaim: 'Cüzdanı bağla ve geri al',
+      trust: 'Seed phrase yok · Her öğeyi sen onaylarsın · Kendi kontratımız yok', trustLink: 'Neden güvenli',
+      card: '🪦 Paylaşılabilir cüzdan kartını aç', estimate: 'Tahmindir. Her öğeyi görür ve her işlemi kendi cüzdanında imzalarsın.',
+    },
   },
   {
     slug: 'ru',
@@ -96,6 +142,20 @@ export const LOCALES: LocaleCopy[] = [
       { q: 'Сколько можно вернуть?', a: 'Зависит от кошелька. 100 старых пустых аккаунтов дают около 0.2 SOL. Сначала посмотрите свою сумму в проверке выше.' },
       { q: 'Какие кошельки поддерживаются?', a: 'Phantom, Solflare и большинство кошельков Solana.' },
     ],
+    ui: {
+      title: 'Проверить любой кошелёк', subtitle: 'без подключения',
+      intro: 'Узнайте, сколько SOL заблокировано в ваших токен-аккаунтах и сколько стоит ваша пыль.',
+      placeholder: 'вставьте адрес кошелька', check: 'Проверить', scanning: 'Сканируем блокчейн…',
+      errEmpty: 'Сначала вставьте адрес кошелька Solana.', errInvalid: 'Похоже, это не адрес Solana.',
+      errBusy: 'Сейчас много запросов. Попробуйте через несколько секунд.', errNetwork: 'Не удалось просканировать адрес (сеть). Попробуйте ещё раз.',
+      clean: 'Этот кошелёк уже чист: нет пустых аккаунтов, излишка rent и пыли для продажи.',
+      youGetBack: 'можно вернуть', afterRentFee: 'после комиссии 10%', afterSwapFee: 'после комиссии {p}%',
+      dustOne: 'Пыль на продажу: {n} токен ({usd})', dustMany: 'Пыль на продажу: {n} токенов ({usd})',
+      dustLabel: 'Пыль', dustChecking: 'проверяем стоимость…', dustUnpriced: 'цену не узнать, проверьте в Pro Mode',
+      ctaAll: 'Подключить кошелёк и собрать всё', ctaReclaim: 'Подключить кошелёк и вернуть',
+      trust: 'Без seed-фразы · Вы одобряете каждый пункт · Без собственного контракта', trustLink: 'Почему это безопасно',
+      card: '🪦 Открыть карточку кошелька для шеринга', estimate: 'Это оценка. Вы видите каждый пункт и подписываете каждую транзакцию в своём кошельке.',
+    },
   },
   {
     slug: 'ng',

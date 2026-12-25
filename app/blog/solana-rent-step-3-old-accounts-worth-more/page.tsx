@@ -162,8 +162,8 @@ export default function BlogRentStep3OldAccounts() {
             An old account that still holds a token is now over-funded: it carries more than the new
             minimum. That surplus is real, but it does not come back by closing, because a token
             account with a balance cannot be closed. It needs a separate withdraw step, which
-            SolanaSweeper does not support yet. Empty accounts are the clean case: close them and
-            the full original deposit returns.
+            SolanaSweeper added in December 2026 (see <a href="/solana-surplus-rent">Solana surplus rent</a>).
+            Empty accounts are the clean case: close them and the full original deposit returns.
           </p>
 
           <h2>A note for developers</h2>

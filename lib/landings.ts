@@ -40,6 +40,22 @@ export const LANDING_PAGES: LandingPage[] = [
     dateModified: '2026-12-24',
     readingTime: '4 min read',
   },
+  {
+    slug: 'solana-surplus-rent',
+    title: 'Solana Surplus Rent: Withdraw the Extra SOL',
+    h1: 'Solana surplus rent: get the extra SOL out of accounts you keep',
+    description:
+      'Token accounts opened before the 2026 rent cut hold about 0.0013 SOL more than Solana now needs. Withdraw it without closing the account or selling your tokens.',
+    keywords: [
+      'Solana surplus rent', 'excess rent Solana', 'withdraw excess lamports', 'Solana rent cut',
+      'Solana rent reduction', 'over-funded token accounts', 'get SOL back',
+    ],
+    excerpt:
+      'Surplus rent is the part of a token account\'s deposit that Solana no longer requires after the 2026 rent cuts: about 0.0013 SOL on an account opened before September 2026. You can withdraw it and keep the account and its tokens.',
+    datePublished: '2026-12-25',
+    dateModified: '2026-12-25',
+    readingTime: '4 min read',
+  },
 ];
 
 export const getLanding = (slug: string): LandingPage | undefined =>

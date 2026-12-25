@@ -39,6 +39,7 @@ Key facts:
 
 ## Answers
 - [How to reclaim Solana rent](https://solanasweeper.com/reclaim-solana-rent): where locked SOL comes from, how much each account returns, three ways to reclaim it, fees and safety
+- [Solana surplus rent](https://solanasweeper.com/solana-surplus-rent): why accounts opened before the 2026 rent cut hold about 0.0013 SOL extra, how WithdrawExcessLamports returns it without closing the account, what is skipped, fees
 
 ## Guides
 - [What is rent on Solana?](https://solanasweeper.com/guide/what-is-rent-on-solana)
