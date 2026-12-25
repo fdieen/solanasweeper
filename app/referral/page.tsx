@@ -69,20 +69,10 @@ export default function ReferralPage() {
         <h1 style={{ fontWeight: 700, fontSize: 'clamp(2.1rem, 4.4vw, 3.4rem)', letterSpacing: '-0.03em', lineHeight: 1.08, color: '#fff', margin: '0 0 18px' }}>
           Earn <span style={{ background: 'linear-gradient(100deg, #14F195, #9945FF)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>25%</span> of every sweep
         </h1>
-        <p style={{ fontSize: '1.1rem', lineHeight: 1.7, color: 'rgba(255,255,255,0.6)', margin: '0 0 40px', maxWidth: '560px' }}>
+        <p style={{ fontSize: '1.1rem', lineHeight: 1.7, color: 'rgba(255,255,255,0.6)', margin: '0 0 28px', maxWidth: '560px' }}>
           Share your link. When someone cleans their wallet through it, 25% of the platform fee is
           paid straight to you — in the same transaction, on-chain, forever.
         </p>
-
-        {/* Perks */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '44px' }}>
-          {PERKS.map(([title, body]) => (
-            <div key={title} style={{ padding: '18px 20px', borderRadius: '14px', background: 'linear-gradient(160deg, rgba(255,255,255,0.045), rgba(255,255,255,0.02))', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <div style={{ fontWeight: 600, fontSize: '0.98rem', color: '#fff', marginBottom: '6px' }}>{title}</div>
-              <div style={{ fontSize: '0.85rem', lineHeight: 1.55, color: 'rgba(255,255,255,0.5)' }}>{body}</div>
-            </div>
-          ))}
-        </div>
 
         {/* Link generator */}
         <h2 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#fff', margin: '0 0 12px' }}>Your referral link</h2>
@@ -120,6 +110,16 @@ export default function ReferralPage() {
             {link}
           </p>
         )}
+
+        {/* Perks — ná de invoer: wie hier komt wil zijn link, de uitleg volgt (backlog h) */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', margin: '36px 0 0' }}>
+          {PERKS.map(([title, body]) => (
+            <div key={title} style={{ padding: '18px 20px', borderRadius: '14px', background: 'linear-gradient(160deg, rgba(255,255,255,0.045), rgba(255,255,255,0.02))', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ fontWeight: 600, fontSize: '0.98rem', color: '#fff', marginBottom: '6px' }}>{title}</div>
+              <div style={{ fontSize: '0.85rem', lineHeight: 1.55, color: 'rgba(255,255,255,0.5)' }}>{body}</div>
+            </div>
+          ))}
+        </div>
 
         {/* Stats */}
         <h2 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#fff', margin: '48px 0 12px' }}>Your earnings</h2>

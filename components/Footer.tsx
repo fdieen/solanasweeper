@@ -37,7 +37,7 @@ export default function Footer() {
             Sweep your dust into SOL
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
+        <div className="footer-links" style={{ display: 'flex', gap: '0 24px', flexWrap: 'wrap', alignItems: 'center' }}>
           {[
             { label: 'How it works', href: '/how-it-works' },
             { label: 'Guide', href: '/guide' },
@@ -183,7 +183,7 @@ export default function Footer() {
             </svg>
           </a>
         </div>
-        <p style={{ margin: '0 0 10px', fontSize: '0.78rem', color: 'rgba(255,255,255,0.45)', display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+        <p className="footer-links" style={{ margin: '0 0 10px', fontSize: '0.78rem', color: 'rgba(255,255,255,0.45)', display: 'flex', gap: '0 14px', flexWrap: 'wrap' }}>
           {[['한국어','/ko'],['Bahasa Indonesia','/id'],['Türkçe','/tr'],['Русский','/ru'],['Nigeria','/ng']].map(([l,h]) => (
             <a key={h} href={h} style={{ color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }}>{l}</a>
           ))}
