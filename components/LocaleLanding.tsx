@@ -4,6 +4,7 @@ import ConnectWalletButton from '@/components/ConnectWalletButton';
 import OpenInWalletButtons from '@/components/OpenInWalletButtons';
 import WalletPreview from '@/components/WalletPreview';
 import type { LocaleCopy } from '@/lib/locales';
+import { PREVIEW_UI_EN } from '@/lib/previewUi';
 
 /** Gelokaliseerde landingspagina: hero + checker + sweep-kaart + korte FAQ in de eigen taal. */
 export default function LocaleLanding({ c }: { c: LocaleCopy }) {
@@ -27,11 +28,14 @@ export default function LocaleLanding({ c }: { c: LocaleCopy }) {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '28px 0 8px' }}>
-          <OpenInWalletButtons />
-          <ConnectWalletButton />
-          <WalletScan />
-          <p style={{ color: '#14F195', fontWeight: 600, margin: '18px 0 4px' }}>{c.checkerHint}</p>
-          <WalletPreview />
+          {/* Checker eerst (zoals op de homepage): op mobiel stond hij anders onder de vouwlijn. */}
+          <p style={{ color: '#14F195', fontWeight: 600, margin: '0 0 4px', textAlign: 'center' }}>{c.checkerHint}</p>
+          <WalletPreview ui={{ ...PREVIEW_UI_EN, ...c.ui }} />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 24 }}>
+            <OpenInWalletButtons />
+            <ConnectWalletButton />
+            <WalletScan />
+          </div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14, marginTop: 28 }}>

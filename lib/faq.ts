@@ -91,6 +91,7 @@ export const FAQS: Faq[] = [
   {
     q: 'What is surplus rent on Solana?',
     a: `Solana lowered the rent rate in 2026, but token accounts opened before the cut still hold the old, larger deposit: about 0.0013 SOL more than they now need. That extra is surplus rent. Fun Mode withdraws it with the SPL Token WithdrawExcessLamports instruction. The account and its tokens stay where they are; only the surplus comes back to you.`,
+    link: { text: 'Solana surplus rent explained', href: '/solana-surplus-rent' },
   },
   {
     q: 'Can I burn spam tokens and NFTs?',

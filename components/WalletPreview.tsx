@@ -10,6 +10,7 @@ import { classifyHoldings } from '@/lib/classify';
 import { isPreselectableDust, usdValueOf } from '@/lib/proMode';
 import { SWAP_FEE_PERCENT } from '@/lib/pricing';
 import { track } from '@/lib/analytics';
+import { PREVIEW_UI_EN, fill, type PreviewUi } from '@/lib/previewUi';
 
 /**
  * Read-only wallet-preview: plak een Solana-adres → zie hoeveel SOL er te reclaimen
@@ -47,7 +48,7 @@ async function scanDust(owner: PublicKey): Promise<Dust> {
   return { count, usd, sol: lamportsToSol(lamports) };
 }
 
-export default function WalletPreview() {
+export default function WalletPreview({ ui = PREVIEW_UI_EN }: { ui?: PreviewUi } = {}) {
   const { open } = useAppKit();
   const [input, setInput] = useState('');
   const [status, setStatus] = useState<Status>('idle');
@@ -111,22 +112,18 @@ export default function WalletPreview() {
     } catch (e) {
       const msg = String((e as { message?: string })?.message ?? e);
       // 429 / rate limit (nu of straks via Upstash) → rustige, aparte melding.
-      setErrorMsg(
-        /429|rate.?limit/i.test(msg)
-          ? 'Busy right now — try again in a few seconds.'
-          : 'Could not scan that address (network). Try again.'
-      );
+      setErrorMsg(/429|rate.?limit/i.test(msg) ? ui.errBusy : ui.errNetwork);
       setStatus('error');
     } finally {
       scanningRef.current = false;
     }
-  }, []);
+  }, [ui]);
 
   function handleCheck() {
     const raw = input.trim();
     if (!raw) {
       setStatus('error');
-      setErrorMsg('Paste a Solana wallet address first.');
+      setErrorMsg(ui.errEmpty);
       return;
     }
     // Validatie: PublicKey gooit bij ongeldige base58/lengte.
@@ -135,7 +132,7 @@ export default function WalletPreview() {
       owner = new PublicKey(raw);
     } catch {
       setStatus('error');
-      setErrorMsg("That doesn't look like a valid Solana address.");
+      setErrorMsg(ui.errInvalid);
       return;
     }
     wantScrollRef.current = true;
@@ -175,13 +172,13 @@ export default function WalletPreview() {
   return (
     <div ref={cardRef} style={card}>
       <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'rgba(255,255,255,0.75)', lineHeight: 1.25 }}>
-        Check any wallet
+        {ui.title}
       </div>
       <div style={{ fontSize: '0.74rem', fontWeight: 400, color: 'rgba(255,255,255,0.52)', marginTop: '1px', marginBottom: '10px' }}>
-        no connect needed
+        {ui.subtitle}
       </div>
       <p style={{ margin: '0 0 12px', fontSize: '0.76rem', color: 'rgba(255,255,255,0.6)' }}>
-        See the SOL locked in your token accounts and what your dust is worth.
+        {ui.intro}
       </p>
 
       <form
@@ -195,7 +192,7 @@ export default function WalletPreview() {
           onChange={(e) => setInput(e.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          placeholder="paste any wallet address"
+          placeholder={ui.placeholder}
           spellCheck={false}
           autoCapitalize="none"
           autoCorrect="off"
@@ -222,7 +219,7 @@ export default function WalletPreview() {
             transition: 'opacity 0.15s ease',
           }}
         >
-          {scanning ? '…' : 'Check'}
+          {scanning ? '…' : ui.check}
         </button>
       </form>
 
@@ -231,7 +228,7 @@ export default function WalletPreview() {
       )}
 
       {scanning && (
-        <p style={{ margin: '12px 0 0', fontSize: '0.82rem', color: 'rgba(255,255,255,0.6)' }}>Scanning on-chain…</p>
+        <p style={{ margin: '12px 0 0', fontSize: '0.82rem', color: 'rgba(255,255,255,0.6)' }}>{ui.scanning}</p>
       )}
 
       {status === 'done' && result && (() => {
@@ -242,7 +239,7 @@ export default function WalletPreview() {
         if (nothing) {
           return (
             <p style={{ margin: '14px 0 0', fontSize: '0.9rem', color: 'rgba(255,255,255,0.7)' }}>
-              This wallet is already clean: no empty accounts, no surplus rent and no dust to sell.
+              {ui.clean}
             </p>
           );
         }
@@ -253,16 +250,16 @@ export default function WalletPreview() {
                 {totalKeep.toFixed(4)}
               </span>
               <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>SOL</span>
-              <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.45)' }}>you could get back</span>
+              <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.45)' }}>{ui.youGetBack}</span>
             </div>
             {result.emptyCount > 0 && <Line label={result.label}
-              value={`${result.netSol.toFixed(4)} SOL`} note="after 10% fee" />}
-            {dust === undefined && <Line label="Dust" value="checking value…" />}
+              value={`${result.netSol.toFixed(4)} SOL`} note={ui.afterRentFee} />}
+            {dust === undefined && <Line label={ui.dustLabel} value={ui.dustChecking} />}
             {dust && dust.count > 0 && (
-              <Line label={`${dust.count} dust token${dust.count === 1 ? '' : 's'} (${dust.usd < 0.01 ? "<$0.01" : "~$" + dust.usd.toFixed(2)}) to sell`}
-                value={`${dustSol.toFixed(4)} SOL`} note={`after ${SWAP_FEE_PERCENT}% fee`} />
+              <Line label={fill(dust.count === 1 ? ui.dustOne : ui.dustMany, { n: dust.count, usd: dust.usd < 0.01 ? '<$0.01' : '~$' + dust.usd.toFixed(2) })}
+                value={`${dustSol.toFixed(4)} SOL`} note={fill(ui.afterSwapFee, { p: SWAP_FEE_PERCENT })} />
             )}
-            {dust === null && <Line label="Dust" value="could not price, check in Pro Mode" />}
+            {dust === null && <Line label={ui.dustLabel} value={ui.dustUnpriced} />}
 
             <button
               onClick={() => {
@@ -280,7 +277,7 @@ export default function WalletPreview() {
                 padding: '12px 20px', cursor: 'pointer',
               }}
             >
-              {dust && dust.count > 0 ? 'Connect wallet to sweep it all' : 'Connect wallet to reclaim'}
+              {dust && dust.count > 0 ? ui.ctaAll : ui.ctaReclaim}
             </button>
             {/* Vertrouwen direct onder de CTA: de drie zorgen die mensen laten afhaken. */}
             <a
@@ -288,17 +285,17 @@ export default function WalletPreview() {
               onClick={() => track('trust_line_click', {})}
               style={{ display: 'block', marginTop: 8, padding: '4px 0', textAlign: 'center', fontSize: '0.74rem', color: 'rgba(255,255,255,0.7)', textDecoration: 'none' }}
             >
-              No seed phrase · You approve every item · No contract of our own <span style={{ textDecoration: 'underline' }}>Why it&apos;s safe</span>
+              {ui.trust} <span style={{ textDecoration: 'underline' }}>{ui.trustLink}</span>
             </a>
             <a
               href={`/check/${result.wallet}`}
               onClick={() => track('graveyard_open', {})}
               style={{ display: 'block', marginTop: 10, textAlign: 'center', fontSize: '0.82rem', color: '#14F195', textDecoration: 'none' }}
             >
-              🪦 Open the shareable wallet card
+              {ui.card}
             </a>
             <p style={{ margin: '8px 0 0', fontSize: '0.72rem', color: 'rgba(255,255,255,0.6)', textAlign: 'center' }}>
-              Estimate. You see every item and sign every transaction in your own wallet.
+              {ui.estimate}
             </p>
           </div>
         );
