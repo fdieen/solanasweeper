@@ -719,6 +719,30 @@ export default function ProMode() {
       {swept && phase === 'ready' && !hasContent && (
         <p style={{ ...muted, marginTop: '12px' }}>Nothing left to clean.</p>
       )}
+      {/* Een verkochte token laat een leeg account achter (Jupiter sluit het niet). De herscan
+          zet ze in 'empty', maar zonder aanwijzing zag niemand dat er nog rent klaarstond:
+          de banner zei "Wallet cleaned" en mensen vertrokken. Dus expliciet de tweede stap. */}
+      {swept && swept.swapped > 0 && phase === 'ready' && empty.length > 0 && (() => {
+        const rent = empty.reduce((s, a) => s + a.lamports, 0);
+        const net = lamportsToSol(rent - Math.floor((rent * FEE_BPS) / 10_000));
+        return (
+          <div style={{ marginTop: '12px', padding: '12px 14px', borderRadius: '12px', background: 'rgba(153,69,255,0.12)', border: '1px solid rgba(153,69,255,0.4)' }}>
+            <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#fff' }}>
+              One more step: {empty.length} empty account{empty.length === 1 ? '' : 's'} still hold{empty.length === 1 ? 's' : ''} about {net.toFixed(4)} SOL
+            </div>
+            <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.65)', marginTop: '4px', lineHeight: 1.45 }}>
+              Selling a token leaves its account open and empty. Close {empty.length === 1 ? 'it' : 'them'} to get the rent back (after the {FEE_BPS / 100}% fee).
+            </div>
+            <button
+              style={{ ...primaryBtn, marginTop: '10px', opacity: lowGas ? 0.4 : 1, cursor: lowGas ? 'not-allowed' : 'pointer' }}
+              disabled={lowGas}
+              onClick={() => { track('pro_close_after_swap_click', { empty: empty.length }); openConfirm(); }}
+            >
+              Close {empty.length} account{empty.length === 1 ? '' : 's'}
+            </button>
+          </div>
+        );
+      })()}
 
       {(!swept || (phase === 'ready' && hasContent)) && (
       <>
