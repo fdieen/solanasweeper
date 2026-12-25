@@ -217,6 +217,8 @@ export default function BlogWalletCleanerComparison() {
             <li><strong>Compressed NFTs, domains or LP positions:</strong> Sol Incinerator.</li>
           </ul>
           <p>
+            Deciding between us and one tool in particular? See{' '}
+            <a href="/alternatives/unclaimed-sol">Unclaimed SOL vs SolanaSweeper</a>.
             Run the same address through two checkers and the totals may differ slightly.{' '}
             <a href="/blog/why-rent-scanners-show-different-numbers">This post</a>{' '}explains why,
             and why usually neither is wrong.

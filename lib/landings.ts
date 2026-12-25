@@ -72,6 +72,22 @@ export const LANDING_PAGES: LandingPage[] = [
     dateModified: '2026-12-25',
     readingTime: '4 min read',
   },
+  {
+    slug: 'alternatives/unclaimed-sol',
+    title: 'Unclaimed SOL Alternative: SolanaSweeper Compared',
+    h1: 'Unclaimed SOL alternative: how SolanaSweeper compares',
+    description:
+      'Unclaimed SOL and SolanaSweeper both reclaim Solana rent and let you check a wallet without connecting. The real differences: fees, burning versus selling dust, and what you sign.',
+    keywords: [
+      'Unclaimed SOL alternative', 'Unclaimed SOL vs SolanaSweeper', 'unclaimedsol alternative',
+      'Solana rent reclaim tool', 'Solana wallet cleaner', 'sell dust instead of burn',
+    ],
+    excerpt:
+      'Unclaimed SOL is cheaper for closing empty accounts (2% against our 10%). SolanaSweeper sells dust for SOL through Jupiter in the same flow instead of burning it, and runs on Solana\'s own token programs with no contract of its own. Which one fits depends on what your wallet holds.',
+    datePublished: '2026-12-25',
+    dateModified: '2026-12-25',
+    readingTime: '4 min read',
+  },
 ];
 
 export const getLanding = (slug: string): LandingPage | undefined =>
