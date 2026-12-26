@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppKit } from '@reown/appkit/react';
 import { PublicKey } from '@solana/web3.js';
 import { getProxyConnection, scanClosable } from '@/lib/solanaProxy';
-import { summarize, lamportsToSol, describeAccounts } from '@/lib/funMode';
+import { summarize, lamportsToSol } from '@/lib/funMode';
 import { scanHoldings, valuateAll } from '@/lib/holdings';
 import { classifyHoldings } from '@/lib/classify';
 import { isPreselectableDust, usdValueOf } from '@/lib/proMode';
@@ -48,6 +48,16 @@ async function scanDust(owner: PublicKey): Promise<Dust> {
   return { count, usd, sol: lamportsToSol(lamports) };
 }
 
+/** Regel "N lege accounts + surplus van M" in de taal van de pagina (zelfde telling als funMode.describeAccounts). */
+function accountsLabel(found: { excess?: unknown }[], ui: PreviewUi): string {
+  const ex = found.filter((a) => a.excess).length;
+  const em = found.length - ex;
+  const parts: string[] = [];
+  if (em > 0) parts.push(fill(em === 1 ? ui.emptyOne : ui.emptyMany, { n: em }));
+  if (ex > 0) parts.push(fill(ex === 1 ? ui.excessOne : ui.excessMany, { n: ex }));
+  return parts.join(' + ');
+}
+
 export default function WalletPreview({ ui = PREVIEW_UI_EN }: { ui?: PreviewUi } = {}) {
   const { open } = useAppKit();
   const [input, setInput] = useState('');
@@ -88,7 +98,7 @@ export default function WalletPreview({ ui = PREVIEW_UI_EN }: { ui?: PreviewUi }
       const res: Result = {
         wallet: key,
         emptyCount: sum.count,
-        label: describeAccounts(found),
+        label: accountsLabel(found, ui),
         grossSol: lamportsToSol(sum.grossLamports),
         netSol: lamportsToSol(sum.netLamports),
       };
@@ -182,11 +192,14 @@ export default function WalletPreview({ ui = PREVIEW_UI_EN }: { ui?: PreviewUi }
       </p>
 
       <form
+        action="/check"
+        method="get"
         onSubmit={(e) => { e.preventDefault(); handleCheck(); }}
         style={{ display: 'flex', gap: '8px' }}
       >
         <input
           aria-label="Solana wallet address"
+          name="wallet"
           className="wp-addr"
           value={input}
           onChange={(e) => setInput(e.target.value)}

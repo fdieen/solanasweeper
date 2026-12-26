@@ -41,6 +41,7 @@ Key facts:
 - [How to reclaim Solana rent](https://solanasweeper.com/reclaim-solana-rent): where locked SOL comes from, how much each account returns, three ways to reclaim it, fees and safety
 - [Solana surplus rent](https://solanasweeper.com/solana-surplus-rent): why accounts opened before the 2026 rent cut hold about 0.0013 SOL extra, how WithdrawExcessLamports returns it without closing the account, what is skipped, fees
 - [Solana dust to SOL](https://solanasweeper.com/solana-dust-to-sol): selling leftover tokens for SOL through Jupiter, when burning is used instead, closing the emptied accounts, fees
+- [Burn Solana tokens](https://solanasweeper.com/burn-solana-tokens): when burning is the right call (only tokens with no market), what is never burned, burn-and-close in one transaction, Token-2022 withheld fees, fees
 - [Unclaimed SOL alternative](https://solanasweeper.com/alternatives/unclaimed-sol): fair side-by-side with Unclaimed SOL: fees (2% vs 10% on rent), burning vs selling dust, own program vs SPL Token programs only, when each is the better pick
 
 ## Guides
