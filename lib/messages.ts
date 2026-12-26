@@ -5,9 +5,9 @@
  * (balance < de meegegeven drempel — MIN_SOL_FOR_CLOSE of MIN_SOL_FOR_SWAP, zie
  * lib/funMode.ts) op het moment van sweepen. Wordt in FunMode en ProMode
  * conditioneel getoond via {noticeMsg && ...}. Het bedrag wordt uit de drempel
- * afgeleid en als SOL met 3 decimalen getoond (punt als decimaalteken).
+ * afgeleid en als SOL getoond (punt als decimaalteken).
  */
 export function lowGasNotice(minLamports: number): string {
-  const sol = (minLamports / 1_000_000_000).toFixed(3);
+  const sol = String(minLamports / 1_000_000_000); // 0.0005 / 0.003, zonder afrondfouten
   return `Your wallet needs a small amount of SOL to cover the network fee (~${sol}). Add a little SOL and try again.`;
 }

@@ -48,7 +48,9 @@ import type { ConfirmOutcome } from './solanaProxy';
 import { CLOSE_FEE_ENABLED, MIN_EXCESS_LAMPORTS, TOKEN_ACCOUNT_SIZE, rawHasForeignCloseAuthority } from './funMode';
 
 /* ── Config ── */
-const MIN_WALLET_RESERVE = 1_000_000; // ~0.001 SOL, gelijk aan MIN_SOL_FOR_CLOSE
+// Rent-exempt minimum van een lege wallet (329.600 lamports sinds stap 3) plus marge. Samen met de
+// tx-fee (≤ ~85.000) blijft dit onder MIN_SOL_FOR_CLOSE, zodat wat de UI toelaat ook preflight haalt.
+const MIN_WALLET_RESERVE = 400_000;
 const CLOSES_PER_TX_MAX = 17;         // bewezen in productie
 const CLOSES_PER_TX_WITH_HARVEST = 8; // harvest-ix kost extra ruimte
 const MAX_SPLIT_DEPTH = 3;

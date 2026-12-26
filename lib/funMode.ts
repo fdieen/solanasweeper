@@ -12,10 +12,12 @@ export const LAMPORTS_PER_SOL = 1_000_000_000;
 // niet → Phantom's simulatie faalt met "AccountNotFound" en toont een rode
 // warning. We vangen dat vóór de tx af met een eigen vriendelijke melding.
 // Twee drempels omdat de kosten per pad verschillen; tunebaar indien nodig:
-//  - CLOSE/BURN: base fee (5.000 lamports/tx) + begrensde priority fee (max 80.000, zie lib/priorityFee) → ruime marge op 0,001 SOL.
+//  - CLOSE/BURN: de fee-betaler moet na de fee rent-exempt blijven (getMinimumBalanceForRentExemption(0):
+//    329.600 lamports sinds stap 3, lager na stap 4) + base fee (5.000/tx) + begrensde priority fee
+//    (max 80.000, zie lib/priorityFee) → 0,0005 SOL. Was 0,001: blokkeerde wallets die het prima konden.
 //  - SWAP (Jupiter): wrapAndUnwrapSol maakt een transient wSOL-account; het SPL token-account
 //    rent-exempt minimum is 2.039.280 lamports, dus 2M is te laag → 0,003 SOL.
-export const MIN_SOL_FOR_CLOSE = 1_000_000; // 0.001 SOL — close/burn (base fee + priority fee)
+export const MIN_SOL_FOR_CLOSE = 500_000;   // 0.0005 SOL — close/burn (rent-exempt minimum wallet + fees)
 export const MIN_SOL_FOR_SWAP = 3_000_000;  // 0.003 SOL — Jupiter-swap (transient wSOL rent + marge)
 
 /**
