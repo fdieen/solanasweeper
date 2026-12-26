@@ -96,7 +96,8 @@ export default function GuideIndex() {
           Short on time? <a href="/reclaim-solana-rent" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>How to reclaim Solana rent</a>{' '}
           is the four-minute version, and <a href="/solana-surplus-rent" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Solana surplus rent</a>{' '}
           covers the extra SOL in accounts you keep, and <a href="/solana-dust-to-sol" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Solana dust to SOL</a>{' '}
-          covers selling leftovers. Prefer to just try it? <a href="/" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Check any wallet</a>{' '}
+          covers selling leftovers, and <a href="/burn-solana-tokens" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Burn Solana tokens</a>{' '}
+          covers the worthless ones. Prefer to just try it? <a href="/" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Check any wallet</a>{' '}
           to see how much SOL is reclaimable, no connection needed.
         </p>
       </article>

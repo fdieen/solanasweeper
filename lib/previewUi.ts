@@ -18,6 +18,10 @@ export type PreviewUi = {
   youGetBack: string;
   afterRentFee: string;
   afterSwapFee: string;
+  emptyOne: string;
+  emptyMany: string;
+  excessOne: string;
+  excessMany: string;
   dustOne: string;
   dustMany: string;
   dustLabel: string;
@@ -46,6 +50,10 @@ export const PREVIEW_UI_EN: PreviewUi = {
   youGetBack: 'you could get back',
   afterRentFee: 'after 10% fee',
   afterSwapFee: 'after {p}% fee',
+  emptyOne: '{n} empty token account to close',
+  emptyMany: '{n} empty token accounts to close',
+  excessOne: 'surplus rent from {n} account you keep',
+  excessMany: 'surplus rent from {n} accounts you keep',
   dustOne: '{n} dust token ({usd}) to sell',
   dustMany: '{n} dust tokens ({usd}) to sell',
   dustLabel: 'Dust',

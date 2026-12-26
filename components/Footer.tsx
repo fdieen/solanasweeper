@@ -44,6 +44,7 @@ export default function Footer() {
             { label: 'Reclaim rent', href: '/reclaim-solana-rent' },
             { label: 'Surplus rent', href: '/solana-surplus-rent' },
             { label: 'Dust to SOL', href: '/solana-dust-to-sol' },
+            { label: 'Burn tokens', href: '/burn-solana-tokens' },
             { label: 'Blog', href: '/blog' },
             { label: 'Errors', href: '/errors' },
             { label: 'Safety', href: '/safety' },

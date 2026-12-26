@@ -73,6 +73,22 @@ export const LANDING_PAGES: LandingPage[] = [
     readingTime: '4 min read',
   },
   {
+    slug: 'burn-solana-tokens',
+    title: 'Burn Solana Tokens and Get SOL Back',
+    h1: 'How to burn Solana tokens and get your SOL back',
+    description:
+      'Burning a worthless Solana token empties its account so it can be closed and the rent deposit returns. Sell anything with a market first. Check any wallet free.',
+    keywords: [
+      'burn Solana tokens', 'burn tokens Solana', 'burn spam tokens Solana', 'burn and close token account',
+      'Solana token burner', 'burn dead memecoins', 'get SOL back',
+    ],
+    excerpt:
+      'Burning a Solana token destroys the balance so the account is empty and can be closed, which returns its rent deposit of up to about 0.002 SOL. Only burn tokens nobody will buy: anything with a market is worth more sold for SOL.',
+    datePublished: '2026-12-26',
+    dateModified: '2026-12-26',
+    readingTime: '4 min read',
+  },
+  {
     slug: 'alternatives/unclaimed-sol',
     title: 'Unclaimed SOL Alternative: SolanaSweeper Compared',
     h1: 'Unclaimed SOL alternative: how SolanaSweeper compares',
