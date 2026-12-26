@@ -40,6 +40,10 @@ function allowedOrigins(): string[] {
     'https://www.solanasweeper.com',
     'http://localhost:3000',
     'http://localhost:3999',
+    // Vercel-previews: de eigen URL van deze deployment en die van de branch. Zonder deze
+    // twee kreeg elke preview een 403 op /api/rpc en toonde de scan "RPC limit".
+    process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`,
+    process.env.VERCEL_BRANCH_URL && `https://${process.env.VERCEL_BRANCH_URL}`,
   ].filter(Boolean) as string[];
 }
 
