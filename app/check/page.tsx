@@ -12,8 +12,8 @@ export default async function CheckRedirect({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { wallet } = await searchParams;
+  const { wallet, mine } = await searchParams;
   const raw = (Array.isArray(wallet) ? wallet[0] : wallet ?? '').trim();
   const pk = raw ? parseWallet(raw) : null;
-  redirect(pk ? `/check/${pk.toBase58()}` : '/');
+  redirect(pk ? `/check/${pk.toBase58()}${mine === '1' ? '?mine=1' : ''}` : '/');
 }
