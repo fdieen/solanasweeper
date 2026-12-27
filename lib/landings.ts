@@ -89,6 +89,22 @@ export const LANDING_PAGES: LandingPage[] = [
     readingTime: '4 min read',
   },
   {
+    slug: 'dead-memecoins-sol-back',
+    title: 'Dead Memecoins? Get Some SOL Back From Them',
+    h1: 'Dead memecoins: how to get some SOL back',
+    description:
+      'A dead memecoin will not return what you paid, but its token account still holds a rent deposit of up to about 0.002 SOL. Sell what still trades, burn the rest, close the accounts.',
+    keywords: [
+      'dead memecoins', 'get SOL back from dead memecoins', 'dead memecoin SOL', 'rugged token Solana',
+      'pump.fun dead coins', 'sell dead tokens Solana', 'close token accounts',
+    ],
+    excerpt:
+      'You cannot get back what you paid for a memecoin that died. What you can get back is the rent deposit in its token account, up to about 0.002 SOL each, plus whatever the leftover still sells for. Sell what has a buyer, burn what has none, close every emptied account. Thirty accounts at the old deposit come to about 0.055 SOL after fees.',
+    datePublished: '2026-12-27',
+    dateModified: '2026-12-27',
+    readingTime: '4 min read',
+  },
+  {
     slug: 'alternatives/unclaimed-sol',
     title: 'Unclaimed SOL Alternative: SolanaSweeper Compared',
     h1: 'Unclaimed SOL alternative: how SolanaSweeper compares',

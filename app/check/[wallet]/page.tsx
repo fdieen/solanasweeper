@@ -6,13 +6,17 @@ import InnerLayout from '@/components/InnerLayout';
 import ShareButtons from '@/components/ShareButtons';
 import WalletPreview from '@/components/WalletPreview';
 import WalletScan from '@/components/WalletScan';
+import CheckSweepCta from '@/components/CheckSweepCta';
 import ConnectWalletButton from '@/components/ConnectWalletButton';
 import OpenInWalletButtons from '@/components/OpenInWalletButtons';
 import { parseWallet, summarizeWallet, shortWallet, type WalletSummary } from '@/lib/serverScan';
 
 export const revalidate = 600;
 
-type Props = { params: Promise<{ wallet: string }> };
+type Props = {
+  params: Promise<{ wallet: string }>;
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+};
 
 // cache(): generateMetadata en de pagina delen één scan per request.
 const load = cache(async (wallet: string): Promise<WalletSummary | null> => {
@@ -38,8 +42,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function CheckPage({ params }: Props) {
+export default async function CheckPage({ params, searchParams }: Props) {
   const { wallet } = await params;
+  // ?mine=1: kwam via de checker-form (eigen wallet) → sweep-knop als hoofdactie.
+  const mine = (await searchParams)?.mine === '1';
   const s = await load(wallet);
   const valid = !!parseWallet(wallet);
   if (!valid) notFound();
@@ -71,7 +77,9 @@ export default async function CheckPage({ params }: Props) {
             </p>
           </>
         )}
-        {/* Delen direct onder het bedrag: daar is de impuls het grootst. */}
+        {/* Sweepen direct onder het bedrag: kortste pad voor wie zijn eigen wallet checkte. */}
+        {s && has && <CheckSweepCta hasDust={dustCount(s) > 0} primary={mine} />}
+        {/* Delen direct daaronder: daar is de impuls het grootst. */}
         {s && <ShareButtons wallet={s.wallet} netSol={s.totalSol} deadCount={s.deadCount} />}
 
         {/* Eigen wallet checken zonder deze pagina te verlaten: kortste pad naar een sweep. */}
@@ -81,6 +89,7 @@ export default async function CheckPage({ params }: Props) {
             <WalletPreview />
             <div style={{ height: 18 }} />
             {/* Na verbinden verschijnt hier de sweep-kaart; geen omweg via de homepage. */}
+            <div id="sweep" style={{ scrollMarginTop: 90 }} />
             <OpenInWalletButtons />
             <ConnectWalletButton />
             <WalletScan />

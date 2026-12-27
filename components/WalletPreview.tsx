@@ -197,6 +197,8 @@ export default function WalletPreview({ ui = PREVIEW_UI_EN }: { ui?: PreviewUi }
         onSubmit={(e) => { e.preventDefault(); handleCheck(); }}
         style={{ display: 'flex', gap: '8px' }}
       >
+        {/* Vóór hydratie: /check weet zo dat het de eigen wallet is → sweep-knop bovenaan. */}
+        <input type="hidden" name="mine" value="1" />
         <input
           aria-label="Solana wallet address"
           name="wallet"
