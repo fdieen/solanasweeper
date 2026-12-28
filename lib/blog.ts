@@ -17,6 +17,15 @@ export type BlogArticle = {
 // Nieuwste eerst: /blog rendert deze volgorde ongewijzigd.
 export const BLOG_ARTICLES: BlogArticle[] = [
   {
+    slug: 'how-many-empty-token-accounts-solana-wallet',
+    title: 'How Many Empty Token Accounts Does a Solana Wallet Have? Data From 31 Wallets',
+    metaTitle: 'Empty Token Accounts per Wallet: Real Data',
+    description:
+      'Our own sweep logs from 31 wallets: the median wallet had 12 empty token accounts, the average 26.1, the largest 246. What that is worth in SOL, and the limits of the data.',
+    datePublished: '2026-12-28',
+    readingTime: '3 min read',
+  },
+  {
     slug: 'solana-wallet-cleaner-comparison',
     title: '11 Solana Wallet Cleaners Compared: Fees, Dust and No-Connect Checks',
     metaTitle: 'Solana Wallet Cleaners Compared: 11 Tools',
