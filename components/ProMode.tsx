@@ -16,7 +16,8 @@ import {
 import { logSweepEvent, logSkipsByReason } from '@/lib/events';
 import { getPriorityFee } from '@/lib/priorityFee';
 import { buildBurnBatches, buildBurnBatchTransaction, filterBurnSafe, isPreselectableDust, hasNoSellRoute, usdValueOf, DUST_PRESELECT_MAX_USD } from '@/lib/proMode';
-import { getQuote, buildSwapTransaction } from '@/lib/jupiter';
+import { getQuote, buildSwapTransaction, appendCloseToSwap } from '@/lib/jupiter';
+import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { resolveReferrer, recordReferralPayout, shortAddress } from '@/lib/referral';
 import { splitFee } from '@/lib/fees';
 import { formatSol } from '@/lib/pricing';
@@ -176,13 +177,19 @@ export default function ProMode() {
     const burnRent = burnItems.reduce((s, a) => s + a.lamports, 0);
     const swapItems = swap.filter((h) => swapSel.has(key(h)));
     const swapOut = swapItems.reduce((s, h) => s + (valuations.get(h.mint.toBase58())?.outLamports ?? 0), 0);
-    const gross = emptyRent + burnRent + swapOut;
+    // Klassieke SPL-accounts die verkocht worden, sluiten we in dezelfde swap-transactie
+    // (appendCloseToSwap): hun rent komt erbij, met de gewone rent-fee. Schatting: past de
+    // close er bij uitzondering niet bij, dan blijft dat account leeg achter.
+    const swapRent = swapItems
+      .filter((h) => h.programId.equals(TOKEN_PROGRAM_ID) && !h.needsHarvest && !h.closeLocked)
+      .reduce((s, h) => s + h.lamports, 0);
+    const gross = emptyRent + burnRent + swapRent + swapOut;
     // 10% op rent (eigen transfer), 2,55% op swap-opbrengst (Jupiter platformFee).
-    const fee = Math.floor(((emptyRent + burnRent) * FEE_BPS) / 10_000)
+    const fee = Math.floor(((emptyRent + burnRent + swapRent) * FEE_BPS) / 10_000)
       + Math.floor((swapOut * SWAP_FEE_BPS) / 10_000);
-    // De referral-split zit alleen op de rent-fee (close + burn), niet op de Jupiter-swapfee:
-    // die loopt via het Jupiter fee-account, buiten addFeeInstructions om.
-    const rentFee = Math.floor(((emptyRent + burnRent) * FEE_BPS) / 10_000);
+    // De referral-split zit alleen op de rent-fee (close + burn + gesloten swap-accounts),
+    // niet op de Jupiter-swapfee: die loopt via het Jupiter fee-account.
+    const rentFee = Math.floor(((emptyRent + burnRent + swapRent) * FEE_BPS) / 10_000);
     return {
       rentFeeLamports: rentFee, // basis voor het referral-aandeel in het confirm-scherm
       emptyCount: empty.length,
@@ -460,6 +467,9 @@ export default function ProMode() {
       const versionedTxs: VersionedTransaction[] = [];
       const swapLabels: string[][] = [];
       const swapHoldings: TokenHolding[] = []; // parallel aan versionedTxs, voor de opbrengst per bevestigde swap
+      // Parallel aan versionedTxs: rent van het input-account dat in dezelfde tx gesloten wordt
+      // (0 = geen close toegevoegd, dan blijft het account leeg achter zoals voorheen).
+      const swapCloseRent: number[] = [];
       const swapSkipped: SkipDetail[] = [];
       for (const h of freshSwap) {
         const quote = await getQuote(h.mint.toBase58(), h.amountRaw);
@@ -481,7 +491,13 @@ export default function ProMode() {
           });
           continue;
         }
-        versionedTxs.push(vtx);
+        // Verkocht account meteen in dezelfde transactie sluiten: één goedkeuring in plaats
+        // van een tweede stap achteraf. Alleen in het veilige geval, anders gewone swap.
+        const withClose = await appendCloseToSwap({
+          connection: conn, vtx, owner, holding: h, quote, feeWallet, referrer, feeBps: FEE_BPS,
+        });
+        versionedTxs.push(withClose?.tx ?? vtx);
+        swapCloseRent.push(withClose?.rentLamports ?? 0);
         swapLabels.push([labelOf(h)]);
         swapHoldings.push(h);
       }
@@ -586,6 +602,9 @@ export default function ProMode() {
         for (const c of burnRes.confirmed) {
           rec(burnBuilt.batches[c.i].reduce((s, a) => s + a.lamports, 0), c.sig);
         }
+        for (const c of swapRes.confirmed) {
+          if (swapCloseRent[c.i] > 0) rec(swapCloseRent[c.i], c.sig);
+        }
       }
 
       const burnedCount = burnRes.ok;
@@ -594,7 +613,8 @@ export default function ProMode() {
       // bevestiging is er niets teruggewonnen en moet er 0.0000 SOL staan.
       const rentLamports =
         confirmedCloses.reduce((sum, c) => sum + c.batch.reduce((s, a) => s + a.rentLamports, 0), 0)
-        + burnRes.confirmed.reduce((sum, c) => sum + burnBuilt.batches[c.i].reduce((s, a) => s + a.lamports, 0), 0);
+        + burnRes.confirmed.reduce((sum, c) => sum + burnBuilt.batches[c.i].reduce((s, a) => s + a.lamports, 0), 0)
+        + swapRes.confirmed.reduce((sum, c) => sum + swapCloseRent[c.i], 0);
       const swapLamports = swapRes.confirmed.reduce(
             (sum, c) => sum + (freshVals.get(swapHoldings[c.i].mint.toBase58())?.outLamports ?? 0), 0);
       const grossLamports = rentLamports + swapLamports;

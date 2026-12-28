@@ -1,6 +1,12 @@
 import { SWAP_FEE_BPS } from '@/lib/pricing';
-import { VersionedTransaction } from '@solana/web3.js';
-import type { Valuation } from './classify';
+import {
+  ComputeBudgetProgram, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction,
+  type AddressLookupTableAccount, type Connection,
+} from '@solana/web3.js';
+import { TOKEN_PROGRAM_ID, createCloseAccountInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token';
+import type { TokenHolding, Valuation } from './classify';
+import { splitFee } from './fees';
+import { CLOSE_FEE_ENABLED } from './funMode';
 
 export const SOL_MINT = 'So11111111111111111111111111111111111111112';
 
@@ -171,4 +177,83 @@ export async function buildSwapTransaction(
   const { swapTransaction } = await res.json();
   const buf = Uint8Array.from(atob(swapTransaction), (c) => c.charCodeAt(0));
   return VersionedTransaction.deserialize(buf);
+}
+
+/** Maximale grootte van een geserialiseerde Solana-transactie (packet size). */
+const MAX_TX_BYTES = 1232;
+/** Extra compute units voor de toegevoegde close + fee-transfers (close ≈ 3k, transfer ≈ 150). */
+const CLOSE_EXTRA_CU = 10_000;
+
+/**
+ * Sluit het input-account van een swap in DEZELFDE transactie als de swap.
+ *
+ * Een Jupiter-swap verkoopt het hele saldo maar laat het token-account open en leeg. Tot nu
+ * toe vroeg Pro Mode daarvoor een tweede goedkeuring ("One more step", PR #49), en wie
+ * die niet gaf liet de rent liggen. Hier voegen we na de swap-instructies een closeAccount
+ * (rent naar de owner) en de gewone rent-fee (FEE_BPS, met referral-split) toe.
+ *
+ * Alleen in het veilige geval, anders null en blijft de swap zoals Jupiter hem bouwde:
+ * - klassiek SPL-token (geen Token-2022: withheld fees zouden de close, en daarmee de
+ *   hele swap, laten falen);
+ * - het account is de ATA (Jupiter swapt vanuit de ATA) en staat schrijfbaar in de swap;
+ * - de quote verkoopt het volledige saldo (anders blijft er saldo staan en faalt de close);
+ * - geen vreemde close-authority, niet bevroren;
+ * - de transactie past nog binnen 1232 bytes.
+ * Faalt de close on-chain toch, dan valt de hele transactie terug (atomair): er gaat dan
+ * niets verloren, de swap wordt gewoon niet uitgevoerd en de gebruiker ziet de fout.
+ */
+export async function appendCloseToSwap(params: {
+  connection: Connection;
+  vtx: VersionedTransaction;
+  owner: PublicKey;
+  holding: TokenHolding;
+  quote: Quote;
+  feeWallet: PublicKey | null;
+  referrer: PublicKey | null;
+  feeBps: number;
+}): Promise<{ tx: VersionedTransaction; rentLamports: number } | null> {
+  const { connection, vtx, owner, holding: h, quote, feeWallet, referrer, feeBps } = params;
+  try {
+    if (!h.programId.equals(TOKEN_PROGRAM_ID) || h.needsHarvest || h.closeLocked || h.frozen) return null;
+    if (String(quote.inAmount ?? '') !== h.amountRaw) return null;
+    if (!getAssociatedTokenAddressSync(h.mint, owner, true).equals(h.tokenAccount)) return null;
+
+    const lookups = vtx.message.addressTableLookups ?? [];
+    const alts: AddressLookupTableAccount[] = [];
+    for (const l of lookups) {
+      const res = await connection.getAddressLookupTable(l.accountKey);
+      if (!res.value) return null;
+      alts.push(res.value);
+    }
+    const msg = TransactionMessage.decompile(vtx.message, { addressLookupTableAccounts: alts });
+
+    // Het account moet schrijfbaar in de swap zelf zitten: dan is dit echt de bron.
+    const used = msg.instructions.some((ix) => ix.keys.some((k) => k.isWritable && k.pubkey.equals(h.tokenAccount)));
+    if (!used) return null;
+
+    // Compute-limiet ophogen: Jupiter zet hem precies op de gesimuleerde swap.
+    for (let i = 0; i < msg.instructions.length; i++) {
+      const ix = msg.instructions[i];
+      if (ix.programId.equals(ComputeBudgetProgram.programId) && ix.data[0] === 2 && ix.data.length >= 5) {
+        const units = ix.data.readUInt32LE(1);
+        msg.instructions[i] = ComputeBudgetProgram.setComputeUnitLimit({ units: units + CLOSE_EXTRA_CU });
+      }
+    }
+
+    msg.instructions.push(createCloseAccountInstruction(h.tokenAccount, owner, owner, [], TOKEN_PROGRAM_ID));
+    const fee = Math.floor((h.lamports * feeBps) / 10_000);
+    if (CLOSE_FEE_ENABLED && feeWallet && fee > 0) {
+      const { feeLamports, referrerLamports } = splitFee(fee, referrer);
+      if (feeLamports > 0) msg.instructions.push(SystemProgram.transfer({ fromPubkey: owner, toPubkey: feeWallet, lamports: feeLamports }));
+      if (referrer && referrerLamports > 0) {
+        msg.instructions.push(SystemProgram.transfer({ fromPubkey: owner, toPubkey: referrer, lamports: referrerLamports }));
+      }
+    }
+
+    const tx = new VersionedTransaction(msg.compileToV0Message(alts));
+    if (tx.serialize().length > MAX_TX_BYTES) return null;
+    return { tx, rentLamports: h.lamports };
+  } catch {
+    return null; // te groot, ALT onvindbaar, wat dan ook: gewone swap zonder close
+  }
 }
