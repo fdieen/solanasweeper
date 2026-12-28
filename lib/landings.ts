@@ -106,7 +106,7 @@ export const LANDING_PAGES: LandingPage[] = [
   },
   {
     slug: 'close-token-accounts-phantom',
-    title: 'Close Token Accounts in Phantom: Get Your SOL Back',
+    title: 'Close Token Accounts in Phantom, Get SOL Back',
     h1: 'How to close token accounts in Phantom',
     description:
       'Phantom can burn an NFT and return its rent, but hiding a token does not close its account. How to close empty token accounts from a Phantom wallet and get the SOL deposit back.',
@@ -122,7 +122,7 @@ export const LANDING_PAGES: LandingPage[] = [
   },
   {
     slug: 'alternatives/unclaimed-sol',
-    title: 'Unclaimed SOL Alternative: SolanaSweeper Compared',
+    title: 'Unclaimed SOL Alternative: Fees Compared',
     h1: 'Unclaimed SOL alternative: how SolanaSweeper compares',
     description:
       'Unclaimed SOL and SolanaSweeper both reclaim Solana rent and let you check a wallet without connecting. The real differences: fees, burning versus selling dust, and what you sign.',
