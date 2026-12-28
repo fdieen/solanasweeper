@@ -46,6 +46,7 @@ export default function Footer() {
             { label: 'Dust to SOL', href: '/solana-dust-to-sol' },
             { label: 'Burn tokens', href: '/burn-solana-tokens' },
             { label: 'Dead memecoins', href: '/dead-memecoins-sol-back' },
+            { label: 'Close accounts in Phantom', href: '/close-token-accounts-phantom' },
             { label: 'Blog', href: '/blog' },
             { label: 'Errors', href: '/errors' },
             { label: 'Safety', href: '/safety' },

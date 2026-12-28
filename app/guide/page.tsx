@@ -98,7 +98,8 @@ export default function GuideIndex() {
           covers the extra SOL in accounts you keep, and <a href="/solana-dust-to-sol" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Solana dust to SOL</a>{' '}
           covers selling leftovers, and <a href="/burn-solana-tokens" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Burn Solana tokens</a>{' '}
           covers the worthless ones, and <a href="/dead-memecoins-sol-back" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Dead memecoins</a>{' '}
-          puts it together for coins that died. Prefer to just try it? <a href="/" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Check any wallet</a>{' '}
+          puts it together for coins that died. On Phantom? <a href="/close-token-accounts-phantom" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Close token accounts in Phantom</a>{' '}
+          shows the steps. Prefer to just try it? <a href="/" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Check any wallet</a>{' '}
           to see how much SOL is reclaimable, no connection needed.
         </p>
       </article>

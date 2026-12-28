@@ -105,6 +105,22 @@ export const LANDING_PAGES: LandingPage[] = [
     readingTime: '4 min read',
   },
   {
+    slug: 'close-token-accounts-phantom',
+    title: 'Close Token Accounts in Phantom: Get Your SOL Back',
+    h1: 'How to close token accounts in Phantom',
+    description:
+      'Phantom can burn an NFT and return its rent, but hiding a token does not close its account. How to close empty token accounts from a Phantom wallet and get the SOL deposit back.',
+    keywords: [
+      'close token accounts Phantom', 'Phantom close empty token accounts', 'Phantom reclaim rent',
+      'Phantom get SOL back', 'Phantom hide token rent', 'Phantom burn token account', 'close token account Solana',
+    ],
+    excerpt:
+      'Phantom has no button that closes your empty token accounts in bulk, and hiding a token only removes it from the list: the account and its deposit stay. Connect Phantom to a closer such as SolanaSweeper, approve the close in Phantom, and the rent comes back to the same wallet, up to about 0.002 SOL per account before fees.',
+    datePublished: '2026-12-28',
+    dateModified: '2026-12-28',
+    readingTime: '4 min read',
+  },
+  {
     slug: 'alternatives/unclaimed-sol',
     title: 'Unclaimed SOL Alternative: SolanaSweeper Compared',
     h1: 'Unclaimed SOL alternative: how SolanaSweeper compares',
