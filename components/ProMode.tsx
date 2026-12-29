@@ -10,7 +10,7 @@ import { classifyHoldings, type TokenHolding, type Valuation } from '@/lib/class
 import { lamportsToSol, FEE_BPS, MIN_SOL_FOR_CLOSE, MIN_SOL_FOR_SWAP } from '@/lib/funMode';
 import { SWAP_FEE_BPS } from '@/lib/pricing';
 import {
-  planFromAccounts, humanizeSweepError, humanizeSendError, withErrorDetail, describeConfirmFailure, PreflightError,
+  planFromAccounts, humanizeSweepError, humanizeSendError, isUserCancel, withErrorDetail, describeConfirmFailure, PreflightError,
   BLOCKHASH_EXPIRED_MESSAGE, NOT_LANDED_MESSAGE, RETRY_APPROVAL_MESSAGE, type CloseableAccount, type SkipReason,
 } from '@/lib/sweep';
 import { logSweepEvent, logSkipsByReason } from '@/lib/events';
@@ -691,7 +691,7 @@ export default function ProMode() {
         wallet: address, mode: 'pro',
         phase: e instanceof PreflightError ? 'preflight' : 'sign',
         outcome: 'error',
-        errorCode: e instanceof PreflightError ? e.code : 'sweep_failed',
+        errorCode: e instanceof PreflightError ? e.code : isUserCancel(e) ? 'user_cancelled' : 'sweep_failed',
         message: withErrorDetail(message, e),
       });
       setErrorMsg(message);

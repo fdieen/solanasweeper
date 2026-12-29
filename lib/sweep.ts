@@ -423,6 +423,18 @@ function isRpcTransportError(e: unknown): boolean {
   );
 }
 
+export const USER_CANCELLED_MESSAGE = 'You cancelled the signature.';
+
+/**
+ * Weigerde de gebruiker in de wallet? Phantom zegt "User rejected the request", andere
+ * wallets (via WalletConnect/Reown) zeggen "Transaction cancelled". Die laatste viel eerst
+ * door naar "Something went wrong" en telde als fout in plaats van als annulering.
+ */
+export function isUserCancel(e: unknown): boolean {
+  if (isUnsupportedWalletMethod(e)) return false;
+  return e instanceof Error && /reject|denied|cancel|user/i.test(e.message);
+}
+
 /**
  * Eén plek waar een sweep-fout een UI-tekst wordt, zodat Fun Mode en Pro Mode
  * hetzelfde tonen — en nooit een rauwe JSON-dump.
@@ -433,7 +445,7 @@ export function humanizeSweepError(e: unknown): string {
   if (isUnsupportedWalletMethod(e)) {
     return "Your wallet doesn't support this signing method. Try Phantom, or another wallet that can sign this transaction.";
   }
-  if (e instanceof Error && /reject|denied|user/i.test(e.message)) return 'You cancelled the signature.';
+  if (isUserCancel(e)) return USER_CANCELLED_MESSAGE;
   if (isRpcTransportError(e)) return FEE_ESTIMATE_MESSAGE;
   return 'Something went wrong. No funds moved unless a transaction confirmed.';
 }
