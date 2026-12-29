@@ -44,6 +44,7 @@ import {
 import { addFeeInstructions } from './fees';
 import { FEE_BPS } from './pricing';
 import { getPriorityFee } from './priorityFee';
+import { sponsorTransaction, SponsorError } from './sponsor';
 import type { ConfirmOutcome } from './solanaProxy';
 import { CLOSE_FEE_ENABLED, MIN_EXCESS_LAMPORTS, TOKEN_ACCOUNT_SIZE, rawHasForeignCloseAuthority } from './funMode';
 
@@ -53,6 +54,9 @@ import { CLOSE_FEE_ENABLED, MIN_EXCESS_LAMPORTS, TOKEN_ACCOUNT_SIZE, rawHasForei
 const MIN_WALLET_RESERVE = 400_000;
 const CLOSES_PER_TX_MAX = 17;         // bewezen in productie
 const CLOSES_PER_TX_WITH_HARVEST = 8; // harvest-ix kost extra ruimte
+// Gesponsord: extra handtekening (64 B), sponsor-key (32 B) en een transfer erbij.
+const SPONSORED_CLOSES_PER_TX_MAX = 14;
+const SPONSORED_CLOSES_PER_TX_WITH_HARVEST = 6;
 const MAX_SPLIT_DEPTH = 3;
 
 /* ── Types ── */
@@ -202,10 +206,12 @@ export function buildSweepTransaction(params: {
   referrer?: PublicKey | null;
   feeBps?: number;
   computeUnitPrice?: number;
+  /** Fee Payer mode: deze wallet betaalt het netwerkfee, de tx betaalt het terug (lib/sponsor). */
+  sponsor?: PublicKey | null;
 }): Transaction {
   const {
     owner, batch, feeWallet, blockhash,
-    referrer = null, feeBps = FEE_BPS, computeUnitPrice = 0,
+    referrer = null, feeBps = FEE_BPS, computeUnitPrice = 0, sponsor = null,
   } = params;
 
   const tx = new Transaction();
@@ -246,19 +252,23 @@ export function buildSweepTransaction(params: {
 
   tx.feePayer = owner;
   tx.recentBlockhash = blockhash;
+  // Als laatste: de terugbetaling aan de sponsor komt ná de closes en de fee.
+  if (sponsor) sponsorTransaction(tx, owner, sponsor);
   return tx;
 }
 
-export function chunkBatches(accounts: CloseableAccount[]): CloseableAccount[][] {
+export function chunkBatches(accounts: CloseableAccount[], sponsored = false): CloseableAccount[][] {
   // Accounts die harvest nodig hebben in kleinere batches (extra instructies per account)
   const plain = accounts.filter((a) => !a.needsHarvest);
   const harvest = accounts.filter((a) => a.needsHarvest);
+  const perTx = sponsored ? SPONSORED_CLOSES_PER_TX_MAX : CLOSES_PER_TX_MAX;
+  const perTxHarvest = sponsored ? SPONSORED_CLOSES_PER_TX_WITH_HARVEST : CLOSES_PER_TX_WITH_HARVEST;
   const out: CloseableAccount[][] = [];
-  for (let i = 0; i < plain.length; i += CLOSES_PER_TX_MAX) {
-    out.push(plain.slice(i, i + CLOSES_PER_TX_MAX));
+  for (let i = 0; i < plain.length; i += perTx) {
+    out.push(plain.slice(i, i + perTx));
   }
-  for (let i = 0; i < harvest.length; i += CLOSES_PER_TX_WITH_HARVEST) {
-    out.push(harvest.slice(i, i + CLOSES_PER_TX_WITH_HARVEST));
+  for (let i = 0; i < harvest.length; i += perTxHarvest) {
+    out.push(harvest.slice(i, i + perTxHarvest));
   }
   return out;
 }
@@ -329,10 +339,13 @@ export async function preflight(
   connection: Connection,
   owner: PublicKey,
   tx: Transaction,
-  opts: { balance?: number } = {},
+  opts: { balance?: number; sponsored?: boolean } = {},
 ): Promise<void> {
   let balance: number;
-  if (opts.balance !== undefined) {
+  if (opts.sponsored) {
+    // De sponsor betaalt het fee; of de owner aan het eind rent-exempt is, toetst de simulatie.
+    balance = Number.MAX_SAFE_INTEGER;
+  } else if (opts.balance !== undefined) {
     // De planner haalt het saldo één keer op: tijdens het plannen wordt niets verstuurd,
     // dus het verandert niet. Scheelt één RPC-ronde per batch.
     balance = opts.balance;
@@ -378,6 +391,12 @@ export async function preflight(
   }
   if (sim.value.err) {
     const logs = sim.value.logs ?? [];
+    // Gesponsord en de sponsor kan het fee niet betalen (leeg/niet bestaand): niet splitsen,
+    // direct de melding met vervolgstap. 'insufficient_sol' gaat in de planner meteen omhoog.
+    if (opts.sponsored && /InvalidAccountForFee|InsufficientFundsForFee/.test(JSON.stringify(sim.value.err))) {
+      throw new PreflightError('insufficient_sol', new SponsorError('sponsor_unfunded').message, logs,
+        `sponsor cannot pay fee: ${JSON.stringify(sim.value.err)}`);
+    }
     throw new PreflightError(
       'simulation_failed',
       humanizeSimError(sim.value.err, logs),
@@ -445,6 +464,7 @@ export function isUserCancel(e: unknown): boolean {
  */
 export function humanizeSweepError(e: unknown): string {
   if (e instanceof PreflightError) return e.message; // al gebruikersklaar
+  if (e instanceof SponsorError) return e.message; // idem: met vervolgstap (SOL bijzetten)
   // Vóór de cancel-check: een "not supported"-melding is geen weigering van de gebruiker.
   if (isUnsupportedWalletMethod(e)) {
     return "Your wallet doesn't support this signing method. Try Phantom, or another wallet that can sign this transaction.";
@@ -549,6 +569,7 @@ export async function planSweep(params: {
   blockhash: Blockhash;
   referrer?: PublicKey | null;
   computeUnitPrice?: number;
+  sponsor?: PublicKey | null;
 }): Promise<SweepPlan> {
   const { connection, ...rest } = params;
   const { closeable, skipped } = await scanCloseableAccounts(connection, params.owner);
@@ -570,10 +591,12 @@ export async function planFromAccounts(params: {
   computeUnitPrice?: number;
   /** Al bekende skips van de aanroeper; de planner vult aan. */
   skipped?: SkippedAccount[];
+  /** Fee Payer mode (lib/sponsor): sponsor betaalt het netwerkfee, de tx betaalt het terug. */
+  sponsor?: PublicKey | null;
 }): Promise<SweepPlan> {
   const {
     connection, owner, accounts, feeWallet, blockhash,
-    referrer = null,
+    referrer = null, sponsor = null,
   } = params;
   // Eén priority fee voor de hele planning (Fun én Pro komen hierlangs).
   const computeUnitPrice = params.computeUnitPrice ?? (accounts.length > 0
@@ -604,11 +627,11 @@ export async function planFromAccounts(params: {
     }
 
     const tx = buildSweepTransaction({
-      owner, batch: fresh, feeWallet, blockhash, referrer, computeUnitPrice,
+      owner, batch: fresh, feeWallet, blockhash, referrer, computeUnitPrice, sponsor,
     });
 
     try {
-      await preflight(connection, owner, tx, { balance });
+      await preflight(connection, owner, tx, { balance, sponsored: !!sponsor });
     } catch (e) {
       const pe = e as PreflightError;
       // Splitsen lost geen saldo- of RPC-probleem op: direct omhoog.
@@ -629,7 +652,7 @@ export async function planFromAccounts(params: {
     batches.push(fresh);
   };
 
-  for (const batch of chunkBatches(closeable)) await plan(batch);
+  for (const batch of chunkBatches(closeable, !!sponsor)) await plan(batch);
 
   return { transactions, batches, skipped, errors, errorDetails };
 }

@@ -24,6 +24,7 @@ import { splitFee } from '@/lib/fees';
 import { formatSol } from '@/lib/pricing';
 import { lowGasNotice } from '@/lib/messages';
 import { track, trackSweepFailure } from '@/lib/analytics';
+import { fetchSponsor, cosignWithSponsor, SponsorError } from '@/lib/sponsor';
 
 type SolanaSigner = {
   signTransaction?: (tx: Transaction) => Promise<Transaction>;
@@ -84,20 +85,26 @@ export default function FunMode({
     return () => { cancelled = true; };
   }, [address]);
 
+  // Fee Payer mode: staat de sponsor aan, dan blokkeert te weinig SOL niet meer. Wij
+  // betalen het netwerkfee en de transactie betaalt het terug uit de rent (lib/sponsor).
+  const [sponsor, setSponsor] = useState<PublicKey | null>(null);
+  useEffect(() => { void fetchSponsor().then(setSponsor); }, []);
+
   const hasWork = (initialAccounts ?? []).length > 0; // FunMode mount alleen met werk, maar borg het toch
   const lowGas = balance != null && balance < MIN_SOL_FOR_CLOSE;
-  const blockedByGas = hasWork && lowGas; // amber + disabled alléén als er iets te vegen valt
+  const sponsored = lowGas && !!sponsor;
+  const blockedByGas = hasWork && lowGas && !sponsor; // amber + disabled alléén als er iets te vegen valt
 
   // Kwam de bezoeker via de checker: zodra het saldo bekend en voldoende is, één keer
   // het bevestigingsscherm openen. Tekenen blijft een bewuste klik ("Sign & reclaim").
   const autoOpened = useRef(false);
   useEffect(() => {
-    if (!autoOpen || autoOpened.current || balance == null || lowGas || !hasWork || phase !== 'idle') return;
+    if (!autoOpen || autoOpened.current || balance == null || blockedByGas || !hasWork || phase !== 'idle') return;
     autoOpened.current = true;
     track('sweep_auto_confirm_open', { mode: 'fun' });
     void prepare();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoOpen, balance, lowGas, hasWork, phase]);
+  }, [autoOpen, balance, blockedByGas, hasWork, phase]);
 
   // Funnel: één keer per adres melden dat de sweep geblokkeerd is door te weinig SOL.
   // Dust-wallets hebben vaak bijna geen SOL; dit laat zien hoeveel bezoekers daarop stranden.
@@ -171,7 +178,17 @@ export default function FunMode({
       // de wallet te openen. Stuurt NIETS naar Phantom als de balance te laag is.
       const bal = await conn.getBalance(owner);
       setBalance({ addr: address, lamports: bal });
-      if (bal < MIN_SOL_FOR_CLOSE) { setPhase('idle'); return; }
+      // Te weinig SOL: met sponsor gaan we gesponsord verder, anders terug (zonder wallet-popup).
+      const useSponsor = bal < MIN_SOL_FOR_CLOSE ? sponsor : null;
+      if (bal < MIN_SOL_FOR_CLOSE && !useSponsor) { setPhase('idle'); return; }
+      if (useSponsor) track('sweep_sponsored', { mode: 'fun' });
+      // Gesponsorde txs: de server tekent als fee payer mee, ná de definitieve blockhash.
+      const cosignAll = async (txs: Transaction[]): Promise<Transaction[]> => {
+        if (!useSponsor) return txs;
+        const out: Transaction[] = [];
+        for (const tx of txs) out.push(await cosignWithSponsor(tx));
+        return out;
+      };
 
       // Plannen: verse scan → chunken → per batch herbevestigen → preflight met
       // split-retry. Alles vóór het tekenen, zodat één signAllTransactions volstaat.
@@ -179,7 +196,7 @@ export default function FunMode({
       const { blockhash: planHash } = await conn.getLatestBlockhash('confirmed');
       const {
         transactions, batches, skipped: planSkipped, errors: planErrors, errorDetails: planErrorDetails,
-      } = await planSweep({ connection: conn, owner, feeWallet, blockhash: planHash, referrer });
+      } = await planSweep({ connection: conn, owner, feeWallet, blockhash: planHash, referrer, sponsor: useSponsor });
 
       // Wat de planner afwees, per reden geteld (al gesloten, niet leeg, preflight).
       logSkipsByReason(
@@ -201,6 +218,7 @@ export default function FunMode({
       // een blockhash leeft maar 60–90 s. Ongetekende legacy-txs mogen we nog aanpassen.
       const { blockhash, lastValidBlockHeight } = await freshBlockhash(conn);
       for (const tx of transactions) tx.recentBlockhash = blockhash;
+      const toSign = await cosignAll(transactions);
 
       // Tekenen (1 approval indien mogelijk, anders per tx)
       const signer = walletProvider as SolanaSigner;
@@ -211,7 +229,7 @@ export default function FunMode({
         for (const tx of txs) out.push(await signer.signTransaction(tx));
         return out;
       };
-      const signed = await signAll(transactions);
+      const signed = await signAll(toSign);
       track('sweep_signed', { mode: 'fun', transactions: signed.length });
 
       // Stond de wallet-popup te lang open, dan kan niets meer landen. Eén duidelijke
@@ -313,7 +331,7 @@ export default function FunMode({
         try {
           const { blockhash: retryPlanHash } = await freshBlockhash(conn);
           const retry = await planFromAccounts({
-            connection: conn, owner, accounts: dropped, feeWallet, blockhash: retryPlanHash, referrer,
+            connection: conn, owner, accounts: dropped, feeWallet, blockhash: retryPlanHash, referrer, sponsor: useSponsor,
           });
           skipped += retry.skipped.length;
           unresolved -= retry.skipped.length;
@@ -325,7 +343,7 @@ export default function FunMode({
           if (retry.transactions.length > 0) {
             const retryHash = await freshBlockhash(conn);
             for (const tx of retry.transactions) tx.recentBlockhash = retryHash.blockhash;
-            const retrySigned = await signAll(retry.transactions);
+            const retrySigned = await signAll(await cosignAll(retry.transactions));
             if (await blockhashExpired(conn, retryHash.lastValidBlockHeight)) {
               throw new Error('Blockhash expired while waiting for the retry approval');
             }
@@ -376,7 +394,7 @@ export default function FunMode({
         wallet: address, mode: 'fun',
         phase: e instanceof PreflightError ? 'preflight' : 'sign',
         outcome: 'error',
-        errorCode: e instanceof PreflightError ? e.code : isUserCancel(e) ? 'user_cancelled' : 'sweep_failed',
+        errorCode: e instanceof PreflightError ? e.code : e instanceof SponsorError ? `sponsor_${e.code}`.slice(0, 40) : isUserCancel(e) ? 'user_cancelled' : 'sweep_failed',
         message: withErrorDetail(message, e),
       });
       setErrorMsg(message);
@@ -392,6 +410,12 @@ export default function FunMode({
           {warnIcon}
           <span>{lowGasNotice(MIN_SOL_FOR_CLOSE)}</span>
         </div>
+      )}
+      {sponsored && hasWork && (phase === 'idle' || phase === 'confirm') && (
+        <p style={{ ...muted, marginTop: 0, marginBottom: '10px', color: 'rgba(20,241,149,0.85)' }}>
+          No SOL for the network fee? No problem: we pay it, and the same transaction pays it back
+          from your reclaimed SOL (less than 0.0001 SOL).
+        </p>
       )}
       {(phase === 'idle' || phase === 'error' || phase === 'done') && (
         <button onClick={prepare} disabled={blockedByGas} style={{ ...primaryBtn, opacity: blockedByGas ? 0.4 : 1, cursor: blockedByGas ? 'not-allowed' : 'pointer' }}>
@@ -440,6 +464,9 @@ export default function FunMode({
                 Referral active — 25% of the fee ({formatSol(lamportsToSol(splitFee(summary.feeLamports, referrer).referrerLamports))} SOL)
                 {' '}goes to your referrer {shortAddress(referrer.toBase58())}, paid in this transaction.
               </p>
+            )}
+            {sponsored && (
+              <Row label="Network fee (we pay it, you pay it back)" value="< 0.0001 SOL" dim />
             )}
             <div style={{ height: '1px', background: 'rgba(255,255,255,0.1)', margin: '12px 0' }} />
             <Row label="You receive" value={`${lamportsToSol(summary.netLamports).toFixed(4)} SOL`} highlight />
