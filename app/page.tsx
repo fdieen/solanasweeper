@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -121,7 +122,7 @@ export default function Home() {
           background: '#04040a',
         }}>
           {/* Foto-achtergrond */}
-          <img src="/hero-bg.jpg" alt="" aria-hidden="true" className="hero-bg-img" />
+          <Image src="/hero-bg.jpg" alt="" aria-hidden="true" className="hero-bg-img" fill sizes="100vw" loading="eager" />
 
           {/* Circuit-draden transparant over de foto */}
           <CircuitBackground showLogo={false} background="transparent" />
