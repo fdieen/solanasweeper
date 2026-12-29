@@ -45,6 +45,7 @@ Key facts:
 - [Dead memecoins: get SOL back](https://solanasweeper.com/dead-memecoins-sol-back): what a dead coin still holds (the rent deposit), sell what has a buyer, burn what has none, close the accounts; worked amounts, fees, what you cannot get back
 - [Close token accounts in Phantom](https://solanasweeper.com/close-token-accounts-phantom): Phantom has no bulk close and hiding a token keeps the deposit locked; how to connect Phantom (desktop or its in-app browser on mobile), approve the closes, fees and Phantom warnings
 - [Unclaimed SOL alternative](https://solanasweeper.com/alternatives/unclaimed-sol): fair side-by-side with Unclaimed SOL: fees (2% vs 10% on rent), burning vs selling dust, own program vs SPL Token programs only, when each is the better pick
+- [ClaimYourSol alternative](https://solanasweeper.com/alternatives/claimyoursol): fair side-by-side with ClaimYourSol: fees (5%, 1% on the 1st of the month, vs 10% on rent), check before connecting, selling dust vs burning, ClaimYourSol's fee-payer mode for wallets without SOL
 
 ## Guides
 - [What is rent on Solana?](https://solanasweeper.com/guide/what-is-rent-on-solana)

@@ -136,6 +136,22 @@ export const LANDING_PAGES: LandingPage[] = [
     dateModified: '2026-12-25',
     readingTime: '4 min read',
   },
+  {
+    slug: 'alternatives/claimyoursol',
+    title: 'ClaimYourSol Alternative: Fees Compared',
+    h1: 'ClaimYourSol alternative: how SolanaSweeper compares',
+    description:
+      'ClaimYourSol and SolanaSweeper both close empty Solana token accounts for their rent. The real differences: 5% versus 10%, checking before you connect, selling dust instead of burning it, and gas.',
+    keywords: [
+      'ClaimYourSol alternative', 'ClaimYourSol vs SolanaSweeper', 'claim your sol alternative',
+      'CYS Solana alternative', 'Solana rent reclaim tool', 'check Solana wallet without connecting',
+    ],
+    excerpt:
+      'ClaimYourSol is cheaper on rent (5% against our 10%, 1% on the first of each month) and can pay the network fee for wallets with no SOL. SolanaSweeper lets you see the number before you connect anything, sells dust for SOL through Jupiter instead of burning it, and also withdraws surplus rent from accounts you keep.',
+    datePublished: '2026-12-29',
+    dateModified: '2026-12-29',
+    readingTime: '4 min read',
+  },
 ];
 
 export const getLanding = (slug: string): LandingPage | undefined =>
