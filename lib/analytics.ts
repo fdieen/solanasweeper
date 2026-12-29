@@ -53,7 +53,7 @@ export function track(name: string, props?: EventProps): void {
  * Alleen een korte reden, nooit een adres of een rauwe foutmelding.
  */
 export function trackSweepFailure(mode: 'fun' | 'pro', e: unknown, message: string): void {
-  if (message === 'You cancelled the signature.') {
+  if (message === 'You cancelled the signature.') { // = USER_CANCELLED_MESSAGE in lib/sweep.ts
     track('sweep_cancelled', { mode });
     return;
   }

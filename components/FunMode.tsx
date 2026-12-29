@@ -15,7 +15,7 @@ import {
 } from '@/lib/funMode';
 import { getProxyConnection, sendSigned, scanClosable, freshBlockhash, blockhashExpired, pollConfirmMany } from '@/lib/solanaProxy';
 import {
-  planSweep, planFromAccounts, humanizeSweepError, humanizeSendError, withErrorDetail, describeConfirmFailure,
+  planSweep, planFromAccounts, humanizeSweepError, humanizeSendError, isUserCancel, withErrorDetail, describeConfirmFailure,
   PreflightError, BLOCKHASH_EXPIRED_MESSAGE, NOT_LANDED_MESSAGE, RETRY_APPROVAL_MESSAGE, type CloseableAccount,
 } from '@/lib/sweep';
 import { logSweepEvent, logSkipsByReason } from '@/lib/events';
@@ -376,7 +376,7 @@ export default function FunMode({
         wallet: address, mode: 'fun',
         phase: e instanceof PreflightError ? 'preflight' : 'sign',
         outcome: 'error',
-        errorCode: e instanceof PreflightError ? e.code : 'sweep_failed',
+        errorCode: e instanceof PreflightError ? e.code : isUserCancel(e) ? 'user_cancelled' : 'sweep_failed',
         message: withErrorDetail(message, e),
       });
       setErrorMsg(message);
