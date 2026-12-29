@@ -138,9 +138,8 @@ export default function BlogWhyRentScannersDiffer() {
           <p>
             So frozen and empty is reclaimable. Frozen with a balance is genuinely stuck, because
             you cannot clear the balance to reach zero. A tool that excludes every frozen account
-            reports a lower number than one that checks the balance first. SolanaSweeper currently
-            skips all frozen accounts, which is the conservative side of that line and means our
-            estimate can come in under a competitor&apos;s without either being wrong.
+            reports a lower number than one that checks the balance first. SolanaSweeper
+            checks the balance: frozen and empty is included, frozen with a balance is not.
           </p>
 
           <h2>3. Token program coverage</h2>
