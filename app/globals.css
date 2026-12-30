@@ -1,5 +1,38 @@
-@import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap');
 @import "tailwindcss";
+
+/* General Sans (Fontshare, ITF Free Font License) zelf gehost in public/fonts.
+   Eerst kwam dit via een @import naar api.fontshare.com: een render-blokkerende keten
+   (HTML -> CSS -> fontshare CSS -> cdn.fontshare.com woff2) op een derde domein.
+   Geen next/font: die hasht de familienaam, en 'General Sans' staat letterlijk in
+   inline styles (o.a. FunMode.tsx). Preload van 400/700 staat in app/layout.tsx. */
+@font-face {
+  font-family: 'General Sans';
+  src: url('/fonts/GeneralSans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'General Sans';
+  src: url('/fonts/GeneralSans-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'General Sans';
+  src: url('/fonts/GeneralSans-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'General Sans';
+  src: url('/fonts/GeneralSans-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   --teal: #14F195;
