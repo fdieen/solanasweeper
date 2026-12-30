@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import "./globals.css";
 import WalletProviders from "@/components/WalletProviders";
 import ReferralCapture from "@/components/ReferralCapture";
@@ -98,6 +99,11 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Body (400) en koppen (700) meteen ophalen, zodat de tekst niet eerst in de
+  // fallback-font verschijnt en daarna verspringt.
+  for (const w of [400, 700]) {
+    preload(`/fonts/GeneralSans-${w}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  }
   return (
     <html lang="en">
       <body>
