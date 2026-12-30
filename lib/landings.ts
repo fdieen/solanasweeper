@@ -152,6 +152,22 @@ export const LANDING_PAGES: LandingPage[] = [
     dateModified: '2026-12-29',
     readingTime: '4 min read',
   },
+  {
+    slug: 'alternatives/sol-incinerator',
+    title: 'Sol Incinerator Alternative: Fees Compared',
+    h1: 'Sol Incinerator alternative: how SolanaSweeper compares',
+    description:
+      'Sol Incinerator and SolanaSweeper both close empty Solana token accounts for their rent. The honest differences: about 2% versus 10%, checking before you connect, and selling dust inside the sweep.',
+    keywords: [
+      'Sol Incinerator alternative', 'Sol Incinerator vs SolanaSweeper', 'sol-incinerator alternative',
+      'Solana incinerator alternative', 'Solana rent reclaim tool', 'sell Solana dust instead of burning',
+    ],
+    excerpt:
+      'Sol Incinerator is cheaper for closing empty accounts (about 0.00004 SOL per account, roughly 2%, against our 10%), pays the network fee for wallets with no SOL, and covers NFTs, domains and LP positions. SolanaSweeper shows your number before you connect, sells leftover tokens for SOL in the same sweep and withdraws surplus rent from accounts you keep.',
+    datePublished: '2026-12-30',
+    dateModified: '2026-12-30',
+    readingTime: '4 min read',
+  },
 ];
 
 export const getLanding = (slug: string): LandingPage | undefined =>

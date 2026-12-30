@@ -49,6 +49,7 @@ export default function Footer() {
             { label: 'Close accounts in Phantom', href: '/close-token-accounts-phantom' },
             { label: 'vs Unclaimed SOL', href: '/alternatives/unclaimed-sol' },
             { label: 'vs ClaimYourSol', href: '/alternatives/claimyoursol' },
+            { label: 'vs Sol Incinerator', href: '/alternatives/sol-incinerator' },
             { label: 'Blog', href: '/blog' },
             { label: 'Errors', href: '/errors' },
             { label: 'Safety', href: '/safety' },
