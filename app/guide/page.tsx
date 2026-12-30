@@ -99,8 +99,9 @@ export default function GuideIndex() {
           covers selling leftovers, and <a href="/burn-solana-tokens" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Burn Solana tokens</a>{' '}
           covers the worthless ones, and <a href="/dead-memecoins-sol-back" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Dead memecoins</a>{' '}
           puts it together for coins that died. On Phantom? <a href="/close-token-accounts-phantom" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Close token accounts in Phantom</a>{' '}
-          shows the steps. Comparing tools? See us against <a href="/alternatives/unclaimed-sol" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Unclaimed SOL</a>{' '}
-          and <a href="/alternatives/claimyoursol" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>ClaimYourSol</a>. Prefer to just try it? <a href="/" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Check any wallet</a>{' '}
+          shows the steps. Comparing tools? See us against <a href="/alternatives/unclaimed-sol" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Unclaimed SOL</a>,{' '}
+          <a href="/alternatives/claimyoursol" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>ClaimYourSol</a>{' '}
+          and <a href="/alternatives/sol-incinerator" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Sol Incinerator</a>. Prefer to just try it? <a href="/" style={{ color: 'rgba(20,241,149,0.85)', textDecoration: 'none' }}>Check any wallet</a>{' '}
           to see how much SOL is reclaimable, no connection needed.
         </p>
       </article>

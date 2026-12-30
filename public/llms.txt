@@ -46,6 +46,7 @@ Key facts:
 - [Close token accounts in Phantom](https://solanasweeper.com/close-token-accounts-phantom): Phantom has no bulk close and hiding a token keeps the deposit locked; how to connect Phantom (desktop or its in-app browser on mobile), approve the closes, fees and Phantom warnings
 - [Unclaimed SOL alternative](https://solanasweeper.com/alternatives/unclaimed-sol): fair side-by-side with Unclaimed SOL: fees (2% vs 10% on rent), burning vs selling dust, own program vs SPL Token programs only, when each is the better pick
 - [ClaimYourSol alternative](https://solanasweeper.com/alternatives/claimyoursol): fair side-by-side with ClaimYourSol: fees (5%, 1% on the 1st of the month, vs 10% on rent), check before connecting, selling dust vs burning, ClaimYourSol's fee-payer mode for wallets without SOL
+- [Sol Incinerator alternative](https://solanasweeper.com/alternatives/sol-incinerator): fair side-by-side with Sol Incinerator: fees (~0.00004 SOL per account, about 2%, vs 10% on rent), its fee payer for wallets without SOL and NFT/domain/LP burn tools, vs checking before connecting, selling dust in the sweep and surplus rent
 
 ## Guides
 - [What is rent on Solana?](https://solanasweeper.com/guide/what-is-rent-on-solana)
