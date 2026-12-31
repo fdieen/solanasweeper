@@ -30,7 +30,7 @@ export default function LocaleLanding({ c }: { c: LocaleCopy }) {
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '28px 0 8px' }}>
           {/* Checker eerst (zoals op de homepage): op mobiel stond hij anders onder de vouwlijn. */}
           <p style={{ color: '#14F195', fontWeight: 600, margin: '0 0 4px', textAlign: 'center' }}>{c.checkerHint}</p>
-          <WalletPreview ui={{ ...PREVIEW_UI_EN, ...c.ui }} />
+          <WalletPreview ui={{ ...PREVIEW_UI_EN, ...c.ui }} fallbackAction={`/${c.slug}`} />
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 24 }}>
             <OpenInWalletButtons />
             <ConnectWalletButton />
