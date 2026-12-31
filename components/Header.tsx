@@ -2,8 +2,16 @@
 
 import { useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import ConnectWalletButton from './ConnectWalletButton';
-import OpenInWalletButtons from './OpenInWalletButtons';
+import dynamic from 'next/dynamic';
+
+// De wallet-knoppen in het menu trekken Reown AppKit mee (~700 KB JS). De header staat op
+// elke pagina; daarom pas laden als iemand het menu opent (of erover hovert/focust), zodat
+// blog-, FAQ- en uitlegpagina's zonder die bibliotheek laden.
+const ConnectWalletButton = dynamic(() => import('./ConnectWalletButton'), {
+  ssr: false,
+  loading: () => <div style={{ height: 48 }} aria-hidden="true" />,
+});
+const OpenInWalletButtons = dynamic(() => import('./OpenInWalletButtons'), { ssr: false });
 
 /* Line-icons (huisstijl, stroke = currentColor → krijgt de teal-tint van de tegel) */
 const ICONS: Record<string, ReactNode> = {
@@ -97,6 +105,9 @@ function isActive(pathname: string, href: string): boolean {
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  // Eén keer true zodra het menu (bijna) opengaat; daarna blijven de wallet-knoppen geladen.
+  const [walletUi, setWalletUi] = useState(false);
+  const warmWalletUi = () => setWalletUi(true);
   const pathname = usePathname() ?? '';
 
   return (
@@ -151,7 +162,9 @@ export default function Header() {
 
         <div className="md:hidden">
         <button
-          onClick={() => setOpen(true)}
+          onClick={() => { setWalletUi(true); setOpen(true); }}
+          onPointerEnter={warmWalletUi}
+          onFocus={warmWalletUi}
           style={{
             fontFamily: 'General Sans, sans-serif',
             fontWeight: 500,
@@ -231,8 +244,8 @@ export default function Header() {
         {/* Primaire actie. De deeplink-knoppen staan erboven en tonen zichzelf alleen
             op mobiel zonder wallet-provider — zelfde regel als in de hero. */}
         <div style={{ position: 'relative', marginBottom: '26px' }}>
-          <OpenInWalletButtons />
-          <ConnectWalletButton fullWidth showArrow={false} />
+          {walletUi && <OpenInWalletButtons />}
+          {walletUi ? <ConnectWalletButton fullWidth showArrow={false} /> : <div style={{ height: 48 }} aria-hidden="true" />}
         </div>
 
         {/* Categorieën */}

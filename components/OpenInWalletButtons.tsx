@@ -1,5 +1,6 @@
 'use client';
 
+import '@/components/appkitSetup';
 import { useSyncExternalStore } from 'react';
 import { useAppKitAccount } from '@reown/appkit/react';
 import { useAppKitWallet } from '@reown/appkit-wallet-button/react';

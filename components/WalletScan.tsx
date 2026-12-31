@@ -1,5 +1,6 @@
 'use client';
 
+import '@/components/appkitSetup';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppKitAccount } from '@reown/appkit/react';
 import { takeIntent } from '@/lib/intent';
