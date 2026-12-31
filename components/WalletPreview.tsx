@@ -58,7 +58,18 @@ function accountsLabel(found: { excess?: unknown }[], ui: PreviewUi): string {
   return parts.join(' + ');
 }
 
-export default function WalletPreview({ ui = PREVIEW_UI_EN }: { ui?: PreviewUi } = {}) {
+export default function WalletPreview({
+  ui = PREVIEW_UI_EN,
+  fallbackAction,
+}: {
+  ui?: PreviewUi;
+  /**
+   * Taalpagina's: waar de form heen gaat als iemand vóór hydratie op Enter drukt.
+   * Zonder deze prop gaat dat naar /check (Engels). Met bv. '/ko' blijft de bezoeker op
+   * de eigen taalpagina en start de scan na het laden vanzelf met ?wallet=.
+   */
+  fallbackAction?: string;
+} = {}) {
   const { open } = useAppKit();
   const [input, setInput] = useState('');
   const [status, setStatus] = useState<Status>('idle');
@@ -129,6 +140,38 @@ export default function WalletPreview({ ui = PREVIEW_UI_EN }: { ui?: PreviewUi }
     }
   }, [ui]);
 
+  // Form-fallback op een taalpagina: ?wallet=<adres> → dat adres invullen en scannen.
+  // Alleen als de bezoeker zelf de form verstuurde (de parameter komt nergens anders vandaan),
+  // dus geen scan-op-render voor gewone bezoekers.
+  useEffect(() => {
+    if (!fallbackAction || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const raw = (params.get('wallet') ?? '').trim();
+    if (!raw) return;
+    params.delete('wallet');
+    params.delete('mine');
+    const rest = params.toString();
+    try {
+      window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
+    } catch { /* oude browsers */ }
+    // In een microtask: de effect-body zelf zet geen state (react-hooks/set-state-in-effect).
+    queueMicrotask(() => {
+      setInput(raw);
+      let owner: PublicKey;
+      try {
+        owner = new PublicKey(raw);
+      } catch {
+        setStatus('error');
+        setErrorMsg(ui.errInvalid);
+        return;
+      }
+      wantScrollRef.current = true;
+      runScan(owner);
+    });
+    // Eén keer bij het laden.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function handleCheck() {
     const raw = input.trim();
     if (!raw) {
@@ -192,7 +235,7 @@ export default function WalletPreview({ ui = PREVIEW_UI_EN }: { ui?: PreviewUi }
       </p>
 
       <form
-        action="/check"
+        action={fallbackAction ?? '/check'}
         method="get"
         onSubmit={(e) => { e.preventDefault(); handleCheck(); }}
         style={{ display: 'flex', gap: '8px' }}
