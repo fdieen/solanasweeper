@@ -1,5 +1,6 @@
 'use client';
 
+import '@/components/appkitSetup';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppKit } from '@reown/appkit/react';
 import { PublicKey } from '@solana/web3.js';

@@ -1,5 +1,6 @@
 'use client';
 
+import '@/components/appkitSetup';
 import { useAppKit, useAppKitAccount } from '@reown/appkit/react';
 
 type Props = {

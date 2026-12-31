@@ -1,5 +1,6 @@
 'use client';
 
+import '@/components/appkitSetup';
 import { useState } from 'react';
 import { useAppKitAccount } from '@reown/appkit/react';
 import { track } from '@/lib/analytics';

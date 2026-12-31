@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { preload } from "react-dom";
 import "./globals.css";
-import WalletProviders from "@/components/WalletProviders";
 import ReferralCapture from "@/components/ReferralCapture";
 import { SiteSchema } from "@/components/StructuredData";
 import { Analytics } from "@vercel/analytics/next";
@@ -109,7 +108,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <SiteSchema />
         <ReferralCapture />
-        <WalletProviders>{children}</WalletProviders>
+        {children}
         <Analytics />
       </body>
       {/* Laadt gtag.js na hydration, zodat het de LCP niet vertraagt. Alleen in een
