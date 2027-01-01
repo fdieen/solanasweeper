@@ -57,7 +57,8 @@ Key facts:
 - [Common mistakes when cleaning a Solana wallet](https://solanasweeper.com/guide/common-mistakes)
 
 ## Blog
-- [How many empty token accounts does a Solana wallet have? Data from 31 wallets (median 12, average 26.1)](https://solanasweeper.com/blog/how-many-empty-token-accounts-solana-wallet)
+- [How to reclaim SOL from an old PepeBoost wallet (check the address, import the key into Phantom or Solflare, sweep)](https://solanasweeper.com/blog/reclaim-sol-pepeboost-wallet)
+- [How many empty token accounts does a Solana wallet have? 36 active wallets checked on-chain (30 had empty accounts, median 8.5)](https://solanasweeper.com/blog/how-many-empty-token-accounts-solana-wallet)
 - [11 Solana wallet cleaners compared: fees, dust and checking before you connect (SolanaSweeper, Sol Incinerator, Unclaimed SOL, Solana Compass, SOLTidy, Refundary, SolDuster, Jupiter, Reclaim SOL, ClaimYourSol, SolWipe)](https://solanasweeper.com/blog/solana-wallet-cleaner-comparison)
 - [Solana rent step 3: why your old empty accounts are worth more than new ones](https://solanasweeper.com/blog/solana-rent-step-3-old-accounts-worth-more)
 - [Why two rent scanners give different numbers](https://solanasweeper.com/blog/why-rent-scanners-show-different-numbers)

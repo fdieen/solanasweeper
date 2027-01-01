@@ -106,5 +106,6 @@ export const FAQS: Faq[] = [
   {
     q: 'Can I clean a wallet from Axiom, GMGN or Photon?',
     a: `You can check it: those platforms give you an ordinary Solana address, and the checker works on any address without connecting. To sweep it, you have to approve the transactions with that wallet, so it needs to be in a wallet that can sign, such as Phantom, Solflare or Backpack. If the platform lets you export the wallet, import it there. Never paste a private key or seed phrase into a website, including this one.`,
+    link: { text: 'Example: an old PepeBoost wallet, step by step', href: '/blog/reclaim-sol-pepeboost-wallet' },
   },
 ];

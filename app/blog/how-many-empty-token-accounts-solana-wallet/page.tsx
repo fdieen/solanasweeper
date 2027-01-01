@@ -67,7 +67,7 @@ export default function BlogEmptyAccountsData() {
               lineHeight: 1.1, color: '#fff', margin: '0 0 14px',
             }}
           >
-            How Many Empty Token Accounts Does a Solana Wallet Have? Data From 31 Wallets
+            How Many Empty Token Accounts Does a Solana Wallet Have? 36 Wallets Checked On-Chain
           </h1>
           <p
             style={{
@@ -78,7 +78,7 @@ export default function BlogEmptyAccountsData() {
           >
             <span style={{ color: '#14F195' }}>Blog</span>
             <span style={{ color: 'rgba(255,255,255,0.22)' }}>·</span>
-            <time dateTime={article.datePublished}>December 28, 2026</time>
+            <time dateTime="2027-01-01">Updated January 1, 2027</time>
             <span style={{ color: 'rgba(255,255,255,0.22)' }}>·</span>
             <span>{article.readingTime}</span>
           </p>
@@ -98,51 +98,50 @@ export default function BlogEmptyAccountsData() {
         <div className="guide-prose blog-prose">
           <p>
             Most articles about reclaiming Solana rent say a typical wallet has &quot;dozens&quot; of
-            empty token accounts. We wanted a number we could stand behind, so we looked at our own
-            logs: every Fun Mode sweep on SolanaSweeper that confirmed on-chain between{' '}
-            <strong>September 6 and December 28, 2026</strong>.
+            empty token accounts. We wanted a number anyone can check, so we read it straight from
+            the chain: on <strong>January 1, 2027</strong> we took the wallets that had just signed
+            a transaction involving BONK, WIF or JUP, 36 different addresses, and counted their
+            token accounts with a zero balance.
           </p>
 
-          <h2>The data set</h2>
+          <h2>How we counted</h2>
           <ul>
-            <li><strong>31 wallets</strong> completed at least one confirmed Fun Mode sweep.</li>
-            <li><strong>66 confirmed transactions</strong> between them.</li>
-            <li>Counted per wallet: the accounts in every batch that confirmed, added up.</li>
+            <li>12 recent signers per token, skipping any address we had already counted.</li>
+            <li>Both token programs: classic SPL Token and Token-2022.</li>
+            <li>An account counts as empty when its token balance is exactly zero.</li>
+            <li>The SOL figure is the rent those empty accounts actually hold, read per account.</li>
           </ul>
-          <p>
-            We only log the wallet, the transaction signature and the number of accounts per
-            batch. Pro Mode (selling dust through Jupiter) is left out because one large wallet
-            would distort everything: it alone pushed more than 2,000 accounts through Pro Mode in
-            a single day.
-          </p>
 
           <h2>The numbers</h2>
           <ul>
-            <li><strong>Median: 12 accounts</strong> per wallet.</li>
-            <li><strong>Average: 26.1 accounts</strong> per wallet.</li>
-            <li><strong>Largest: 246 accounts</strong> in one wallet.</li>
+            <li><strong>30 of the 36 wallets</strong> had at least one empty token account.</li>
+            <li><strong>Median: 8.5 empty accounts</strong> per wallet.</li>
+            <li><strong>Median rent locked in them: about 0.015 SOL</strong> per wallet.</li>
+            <li><strong>Largest: 3,382 empty accounts</strong>, holding about 2.6 SOL.</li>
           </ul>
           <p>
-            The average is more than twice the median, which tells you the shape: most wallets
-            have a handful, and a few heavy traders have a lot. Here is the spread:
+            The average is far above the median because a few very active addresses, most likely
+            bots, have hundreds or thousands of accounts. The median is the better picture of a
+            normal wallet. Here is the spread:
           </p>
           <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Accounts per wallet</th><th>Wallets</th><th>Share</th></tr>
+              <tr><th>Empty accounts per wallet</th><th>Wallets</th><th>Share</th></tr>
             </thead>
             <tbody>
-              <tr><td>1 to 4</td><td>11</td><td>35%</td></tr>
-              <tr><td>5 to 9</td><td>2</td><td>6%</td></tr>
-              <tr><td>10 to 19</td><td>8</td><td>26%</td></tr>
-              <tr><td>20 to 49</td><td>7</td><td>23%</td></tr>
+              <tr><td>None</td><td>6</td><td>17%</td></tr>
+              <tr><td>1 to 4</td><td>4</td><td>11%</td></tr>
+              <tr><td>5 to 9</td><td>9</td><td>25%</td></tr>
+              <tr><td>10 to 19</td><td>7</td><td>19%</td></tr>
+              <tr><td>20 to 49</td><td>3</td><td>8%</td></tr>
               <tr><td>50 to 99</td><td>2</td><td>6%</td></tr>
-              <tr><td>100 or more</td><td>1</td><td>3%</td></tr>
+              <tr><td>100 or more</td><td>5</td><td>14%</td></tr>
             </tbody>
           </table>
           </div>
           <p>
-            So roughly a third of wallets had fewer than five accounts to clean, and a third had
+            So more than four in five wallets had something to close, and about a quarter had
             twenty or more.
           </p>
 
@@ -151,14 +150,10 @@ export default function BlogEmptyAccountsData() {
             A standard token account opened before the 2026 rent cuts holds{' '}
             <strong>0.00203928 SOL</strong>, and closing it returns all of it. Accounts opened after
             the cuts hold less, which is{' '}
-            <a href="/blog/solana-rent-step-4-new-accounts-0-00039-sol">explained here</a>. That makes
-            the figures below a ceiling, before fees:
+            <a href="/blog/solana-rent-step-4-new-accounts-0-00039-sol">explained here</a>. In this
+            sample the empty accounts held a mix of both, which is why the median wallet&apos;s 8.5
+            accounts came to about 0.015 SOL rather than 0.017 SOL.
           </p>
-          <ul>
-            <li>Median wallet, 12 accounts: up to about <strong>0.024 SOL</strong>.</li>
-            <li>Average wallet, 26.1 accounts: up to about <strong>0.053 SOL</strong>.</li>
-            <li>Largest wallet, 246 accounts: up to about <strong>0.50 SOL</strong>.</li>
-          </ul>
           <p>
             Not life-changing for the median wallet. For anyone who traded memecoins for a few
             months it adds up quickly, and it is SOL that is simply sitting there.
@@ -166,15 +161,11 @@ export default function BlogEmptyAccountsData() {
 
           <h2>What this data does not tell you</h2>
           <p>
-            Be careful with it. Thirty-one wallets is a small sample. The wallets are self-selected:
-            people who came to a wallet cleaner probably have more leftover accounts than the
-            average Solana user. Some people use several wallets and some sweep in more than one
-            session, so a &quot;wallet&quot; here is one address, not one person. And since
-            December 19, Fun Mode also withdraws surplus rent from accounts you keep, and those
-            accounts are counted in the same batches.
-          </p>
-          <p>
-            We will update these numbers as more sweeps come in.
+            Be careful with it. Thirty-six wallets is a small sample, taken on one day. They are
+            wallets that were trading at that moment, so they lean towards active traders and bots;
+            a wallet someone stopped using a year ago may have fewer accounts, or far more if nobody
+            ever cleaned it. One address is also not one person: some people use many wallets. We do
+            not publish which addresses we looked at.
           </p>
 
           <h2>Find your own number</h2>
@@ -189,9 +180,9 @@ export default function BlogEmptyAccountsData() {
 
           <h2>The short version</h2>
           <ul>
-            <li>Median wallet in our data: 12 empty or cleanable token accounts.</li>
-            <li>Average: 26.1, pulled up by a few heavy traders.</li>
-            <li>A third of wallets had fewer than 5, a third had 20 or more.</li>
+            <li>30 of 36 active wallets had empty token accounts left open.</li>
+            <li>Median: 8.5 empty accounts, about 0.015 SOL of rent.</li>
+            <li>A few bot-like wallets had hundreds or thousands.</li>
             <li>Each pre-2026 account returns up to 0.00203928 SOL when closed.</li>
           </ul>
         </div>
