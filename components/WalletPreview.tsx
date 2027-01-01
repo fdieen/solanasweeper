@@ -311,6 +311,13 @@ export default function WalletPreview({
         <p style={{ margin: '10px 0 0', fontSize: '0.8rem', color: 'rgba(255,150,150,0.85)' }}>{errorMsg}</p>
       )}
 
+      {/* Alleen Engels: de meervoudige check heeft (nog) geen vertaling. */}
+      {ui === PREVIEW_UI_EN && status === 'idle' && (
+        <a href="/check-multiple-wallets" style={{ display: 'inline-block', marginTop: 10, fontSize: '0.76rem', color: 'rgba(255,255,255,0.6)', textDecoration: 'underline' }}>
+          Several wallets? Check up to 25 at once
+        </a>
+      )}
+
       {scanning && (
         <p style={{ margin: '12px 0 0', fontSize: '0.82rem', color: 'rgba(255,255,255,0.6)' }}>{ui.scanning}</p>
       )}

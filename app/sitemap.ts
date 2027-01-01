@@ -35,6 +35,7 @@ const CONTENT_UPDATED: Record<string, string> = {
   "/ru": "2026-12-19",
   "/ng": "2026-12-19",
   "/videos": "2026-12-19",
+  "/check-multiple-wallets": "2027-01-01",
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {

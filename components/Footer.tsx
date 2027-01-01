@@ -41,6 +41,7 @@ export default function Footer() {
           {[
             { label: 'How it works', href: '/how-it-works' },
             { label: 'Guide', href: '/guide' },
+            { label: 'Check multiple wallets', href: '/check-multiple-wallets' },
             { label: 'Reclaim rent', href: '/reclaim-solana-rent' },
             { label: 'Surplus rent', href: '/solana-surplus-rent' },
             { label: 'Dust to SOL', href: '/solana-dust-to-sol' },
