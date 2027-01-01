@@ -26,7 +26,14 @@ import { PREVIEW_UI_EN, fill, type PreviewUi } from '@/lib/previewUi';
 
 type Status = 'idle' | 'scanning' | 'done' | 'error';
 type Dust = { count: number; usd: number; sol: number };
-type Result = { wallet: string; emptyCount: number; label: string; grossSol: number; netSol: number; dust?: Dust | null };
+/** Eén bron van terug te halen SOL (lege accounts of surplus rent), met eigen bedrag na fee. */
+type Source = { label: string; netSol: number };
+type Result = {
+  wallet: string; emptyCount: number; label: string; grossSol: number; netSol: number;
+  /** Per bron apart, zodat de bezoeker ziet waar het bedrag vandaan komt. */
+  sources: Source[];
+  dust?: Dust | null;
+};
 
 // Hoogstens zoveel verschillende tokens waarderen in de preview (Jupiter-calls beperken).
 const MAX_DUST_MINTS = 40;
@@ -48,6 +55,23 @@ async function scanDust(owner: PublicKey): Promise<Dust> {
   }
   return { count, usd, sol: lamportsToSol(lamports) };
 }
+
+/** Per bron een regel met eigen bedrag (na de rent-fee): lege accounts en surplus rent apart. */
+function accountSources(found: ClosableLike[], ui: PreviewUi): Source[] {
+  const excess = found.filter((a) => a.excess);
+  const empty = found.filter((a) => !a.excess);
+  const out: Source[] = [];
+  if (empty.length > 0) out.push({
+    label: fill(empty.length === 1 ? ui.emptyOne : ui.emptyMany, { n: empty.length }),
+    netSol: lamportsToSol(summarize(empty).netLamports),
+  });
+  if (excess.length > 0) out.push({
+    label: fill(excess.length === 1 ? ui.excessOne : ui.excessMany, { n: excess.length }),
+    netSol: lamportsToSol(summarize(excess).netLamports),
+  });
+  return out;
+}
+type ClosableLike = Parameters<typeof summarize>[0][number];
 
 /** Regel "N lege accounts + surplus van M" in de taal van de pagina (zelfde telling als funMode.describeAccounts). */
 function accountsLabel(found: { excess?: unknown }[], ui: PreviewUi): string {
@@ -113,6 +137,7 @@ export default function WalletPreview({
         label: accountsLabel(found, ui),
         grossSol: lamportsToSol(sum.grossLamports),
         netSol: lamportsToSol(sum.netLamports),
+        sources: accountSources(found, ui),
       };
       cacheRef.current.set(key, res);
       setResult(res);
@@ -311,8 +336,10 @@ export default function WalletPreview({
               <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>SOL</span>
               <span style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.45)' }}>{ui.youGetBack}</span>
             </div>
-            {result.emptyCount > 0 && <Line label={result.label}
-              value={`${result.netSol.toFixed(4)} SOL`} note={ui.afterRentFee} />}
+            {result.emptyCount > 0 && (result.sources ?? [{ label: result.label, netSol: result.netSol }]).map((src) => (
+              <Line key={src.label} label={src.label}
+                value={`${src.netSol.toFixed(4)} SOL`} note={ui.afterRentFee} />
+            ))}
             {dust === undefined && <Line label={ui.dustLabel} value={ui.dustChecking} />}
             {dust && dust.count > 0 && (
               <Line label={fill(dust.count === 1 ? ui.dustOne : ui.dustMany, { n: dust.count, usd: dust.usd < 0.01 ? '<$0.01' : '~$' + dust.usd.toFixed(2) })}
