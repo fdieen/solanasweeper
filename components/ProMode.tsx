@@ -21,8 +21,9 @@ import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { resolveReferrer, recordReferralPayout, shortAddress } from '@/lib/referral';
 import { splitFee } from '@/lib/fees';
 import { formatSol } from '@/lib/pricing';
-import { lowGasNotice } from '@/lib/messages';
+import { lowGasNotice, SPONSOR_NO_SWAP_NOTICE, SPONSOR_NO_BURN_NOTICE } from '@/lib/messages';
 import { track, trackSweepFailure } from '@/lib/analytics';
+import { fetchSponsor, cosignWithSponsor, SponsorError, resyncSponsorRefund, sponsorRefundLamports } from '@/lib/sponsor';
 
 type AnyTx = Transaction | VersionedTransaction;
 type SolanaSigner = {
@@ -78,6 +79,7 @@ const CLOSE_SKIP_TEXT: Record<SkipReason, string> = {
   not_empty: 'Account is no longer empty.',
   foreign_close_authority: 'Another address controls closing this account, so its rent cannot be reclaimed.',
   preflight_failed: 'Simulation failed, so this account was left untouched.',
+  sponsor_not_worth_it: 'Holds less rent than the network fee, so it was left untouched.',
 };
 
 export default function ProMode() {
@@ -109,6 +111,11 @@ export default function ProMode() {
   const [sweptState, setSwept] = useState<{ addr: string; result: ProResult } | null>(null);
   const swept = sweptState && sweptState.addr === address ? sweptState.result : null;
   const [referrer, setReferrer] = useState<PublicKey | null>(null); // gevalideerde referrer of null
+  // Fee Payer mode: staat de sponsor aan, dan blokkeert te weinig SOL de lege accounts niet
+  // meer. Swaps en burns kunnen niet mee (zie SPONSOR_NO_SWAP_NOTICE).
+  const [sponsor, setSponsor] = useState<PublicKey | null>(null);
+  const [notice, setNotice] = useState('');
+  useEffect(() => { void fetchSponsor().then(setSponsor); }, []);
 
   const scan = useCallback(async () => {
     if (!address) return;
@@ -225,7 +232,10 @@ export default function ProMode() {
     signed: AnyTx[],
     labelsPerTx: string[][],
     lastValidBlockHeight?: number,
+    /** Fee Payer mode: terugbetaling per tx, parallel aan `signed`. Weg = niets gesponsord. */
+    refundsPerTx?: number[],
   ) {
+    const refundOf = (i: number) => refundsPerTx?.[i] ?? 0;
     let ok = 0;
     const skipped: SkipDetail[] = [];
     const confirmedTxs: { i: number; sig: string }[] = [];
@@ -248,6 +258,7 @@ export default function ProMode() {
           wallet, mode: 'pro', phase: 'send', outcome: 'error',
           errorCode: 'send_failed', message: withErrorDetail(reason, e),
           accountsPlanned: labels.length, accountsDone: 0,
+          sponsored: refundOf(i) > 0, sponsorRefundLamports: refundOf(i),
         });
       }
     }
@@ -264,6 +275,7 @@ export default function ProMode() {
         logSweepEvent({
           wallet, mode: 'pro', phase: 'confirm', outcome: 'ok',
           signature: sig, accountsPlanned: planned, accountsDone: planned,
+          sponsored: refundOf(i) > 0, sponsorRefundLamports: refundOf(i),
         });
       } else {
         const failure = describeConfirmFailure(outcome);
@@ -273,6 +285,7 @@ export default function ProMode() {
           wallet, mode: 'pro', phase: 'confirm', outcome: 'error',
           errorCode: failure.errorCode, signature: sig, message: failure.logMessage,
           accountsPlanned: planned, accountsDone: 0,
+          sponsored: refundOf(i) > 0, sponsorRefundLamports: refundOf(i),
         });
       }
     });
@@ -400,6 +413,7 @@ export default function ProMode() {
     setPhase('working');
     setRetrying(false);
     setErrorMsg('');
+    setNotice('');
     setSwept(null);
     try {
       const conn = getProxyConnection();
@@ -413,7 +427,40 @@ export default function ProMode() {
       const minGas = swapSel.size > 0 ? MIN_SOL_FOR_SWAP : MIN_SOL_FOR_CLOSE;
       const bal = await conn.getBalance(owner);
       setBalance(bal);
-      if (bal < minGas) { setPhase('ready'); return; }
+      // Fee Payer mode: te weinig SOL hoeft de lege accounts niet te blokkeren. Wij
+      // schieten het netwerkfee van de close-batches voor en dezelfde transactie betaalt
+      // het terug. Swaps en burns gaan niet mee: een Jupiter-swap en een Burn-instructie
+      // staan niet op de allowlist van /api/sponsor, en zonder SOL kan de wallet ze ook
+      // niet zelf betalen. Die selectie valt hieronder dus weg, met een melding erbij.
+      const useSponsor = bal < MIN_SOL_FOR_CLOSE ? sponsor : null;
+      if (bal < minGas && !useSponsor) { setPhase('ready'); return; }
+      if (useSponsor) {
+        track('sweep_sponsored', { mode: 'pro' });
+        setNotice([
+          swapSel.size > 0 ? SPONSOR_NO_SWAP_NOTICE : '',
+          burnSel.size + nftSel.size > 0 ? SPONSOR_NO_BURN_NOTICE : '',
+        ].filter(Boolean).join(' '));
+      }
+
+      // Gesponsorde close-txs: de server tekent als fee payer mee, ná de definitieve
+      // blockhash. De planner beslist per batch of sponsoren nodig is, dus kijk per tx wie
+      // de fee payer is. Vlak vóór het meetekenen de terugbetaling opnieuw uitrekenen: de
+      // tx heeft dan net een verse blockhash gekregen (ook op de retry-route).
+      const isSponsored = (tx: Transaction): boolean =>
+        !!useSponsor && !!tx.feePayer?.equals(useSponsor);
+      const cosignAll = async (txs: Transaction[]): Promise<Transaction[]> => {
+        if (!useSponsor) return txs;
+        const out: Transaction[] = [];
+        for (const tx of txs) {
+          if (!isSponsored(tx)) { out.push(tx); continue; }
+          resyncSponsorRefund(tx, useSponsor);
+          out.push(await cosignWithSponsor(tx));
+        }
+        return out;
+      };
+      /** Terugbetaling per tx, voor de logging (0 = ongesponsord). */
+      const refundsFor = (txs: AnyTx[]): number[] => txs.map((tx) =>
+        tx instanceof Transaction && isSponsored(tx) ? sponsorRefundLamports(tx) : 0);
 
       // ── Verse herclassificatie net vóór bouwen ──
       const freshHoldings = await scanHoldings(conn, owner);
@@ -422,8 +469,9 @@ export default function ProMode() {
 
       // Selectie projecteren op de VERSE buckets (op tokenAccount-key)
       const freshEmpty = fresh.empty; // empties altijd veilig sluiten
-      const freshSwap = fresh.swap.filter((h) => swapSel.has(key(h)));
-      const selectedBurnRaw = [...fresh.burn, ...fresh.nft].filter(
+      // Gesponsorde run: alleen de closes. Zie de melding bij de gas-poort hierboven.
+      const freshSwap = useSponsor ? [] : fresh.swap.filter((h) => swapSel.has(key(h)));
+      const selectedBurnRaw = useSponsor ? [] : [...fresh.burn, ...fresh.nft].filter(
         (h) => burnSel.has(key(h)) || nftSel.has(key(h))
       );
 
@@ -450,6 +498,7 @@ export default function ProMode() {
       }));
       const closeBuilt = await planFromAccounts({
         connection: conn, owner, accounts: closeAccounts, feeWallet, blockhash, referrer,
+        sponsor: useSponsor,
       });
       const burnUnitPrice = burnSafe.length > 0
         ? await getPriorityFee(conn, [
@@ -506,7 +555,7 @@ export default function ProMode() {
       // blockhash leeft maar 60–90 s. De swaps hebben Jupiter's eigen (verse) blockhash.
       const closeHash = await freshBlockhash(conn);
       for (const tx of closeBuilt.transactions) tx.recentBlockhash = closeHash.blockhash;
-      const signedCloses = await signGroup(closeBuilt.transactions);
+      const signedCloses = await signGroup(await cosignAll(closeBuilt.transactions));
       const signedVersioned = await signGroup(versionedTxs);
       track('sweep_signed', { mode: 'pro' });
 
@@ -523,7 +572,8 @@ export default function ProMode() {
       const closeRes = closesExpired
         ? { ok: 0, confirmed: [] as { i: number; sig: string }[], notLanded: [] as number[],
             skipped: closeLabels.flat().map((label) => ({ label, reason: BLOCKHASH_EXPIRED_MESSAGE })) }
-        : await sendAndCount(conn, signedCloses, closeLabels, closeHash.lastValidBlockHeight);
+        : await sendAndCount(conn, signedCloses, closeLabels, closeHash.lastValidBlockHeight,
+            refundsFor(signedCloses));
 
       // Swaps direct na de closes versturen — vroeger pas ná de burns, die elk een eigen
       // approval vragen; tegen die tijd was Jupiter's blockhash vaak al verlopen.
@@ -548,6 +598,7 @@ export default function ProMode() {
           const { blockhash: retryPlanHash } = await freshBlockhash(conn);
           const retry = await planFromAccounts({
             connection: conn, owner, accounts: droppedCloses, feeWallet, blockhash: retryPlanHash, referrer,
+            sponsor: useSponsor,
           });
           // Bij de gewone planner-skips voegen: die worden hieronder al getoond en gelogd.
           closeBuilt.skipped.push(...retry.skipped);
@@ -557,12 +608,13 @@ export default function ProMode() {
           if (retry.transactions.length > 0) {
             const retryHash = await freshBlockhash(conn);
             for (const tx of retry.transactions) tx.recentBlockhash = retryHash.blockhash;
-            const retrySigned = await signGroup(retry.transactions);
+            const retrySigned = await signGroup(await cosignAll(retry.transactions));
             if (await blockhashExpired(conn, retryHash.lastValidBlockHeight)) {
               throw new Error('Blockhash expired while waiting for the retry approval');
             }
             const retryLabels = retry.batches.map((b) => b.map((a) => shortMint(a.mint)));
-            const res = await sendAndCount(conn, retrySigned, retryLabels, retryHash.lastValidBlockHeight);
+            const res = await sendAndCount(conn, retrySigned, retryLabels, retryHash.lastValidBlockHeight,
+              refundsFor(retrySigned));
             unresolved = res.notLanded.flatMap((i) => retry.batches[i]);
             closedCount += res.ok;
             closeRes.skipped.push(...res.skipped);
@@ -690,7 +742,9 @@ export default function ProMode() {
         wallet: address, mode: 'pro',
         phase: e instanceof PreflightError ? 'preflight' : 'sign',
         outcome: 'error',
-        errorCode: e instanceof PreflightError ? e.code : isUserCancel(e) ? 'user_cancelled' : 'sweep_failed',
+        errorCode: e instanceof PreflightError ? e.code
+          : e instanceof SponsorError ? `sponsor_${e.code}`.slice(0, 40)
+          : isUserCancel(e) ? 'user_cancelled' : 'sweep_failed',
         message: withErrorDetail(message, e),
       });
       setErrorMsg(message);
@@ -711,7 +765,9 @@ export default function ProMode() {
   const gasWarnVisible =
     totals.emptyCount + totals.swapCount + totals.burnCount > 0 &&
     balance != null &&
-    balance < (swapSel.size > 0 ? MIN_SOL_FOR_SWAP : MIN_SOL_FOR_CLOSE);
+    balance < (swapSel.size > 0 ? MIN_SOL_FOR_SWAP : MIN_SOL_FOR_CLOSE) &&
+    // Met Fee Payer mode en lege accounts is de sweep niet geblokkeerd, alleen beperkt.
+    !(balance < MIN_SOL_FOR_CLOSE && !!sponsor && totals.emptyCount > 0);
   const gasBlockLogged = useRef<string | null>(null);
   useEffect(() => {
     if (!gasWarnVisible || !address || gasBlockLogged.current === address) return;
@@ -727,7 +783,20 @@ export default function ProMode() {
   const canClean = totals.emptyCount + totals.swapCount + totals.burnCount > 0;
   const minGasNow = swapSel.size > 0 ? MIN_SOL_FOR_SWAP : MIN_SOL_FOR_CLOSE;
   const lowGas = balance != null && balance < minGasNow;
-  const showGasWarn = canClean && lowGas; // niet tonen als er niets te vegen valt (dan wint "Nothing to clean")
+  // Fee Payer mode: onder MIN_SOL_FOR_CLOSE schieten wij het netwerkfee van de
+  // close-batches voor, dus te weinig SOL blokkeert de knop niet zolang er lege accounts
+  // zijn. Swaps en burns vallen dan wel weg; dat zegt de melding hieronder.
+  const canSponsorClose = balance != null && balance < MIN_SOL_FOR_CLOSE
+    && !!sponsor && totals.emptyCount > 0;
+  const gasBlocked = lowGas && !canSponsorClose;
+  const showGasWarn = canClean && gasBlocked; // niet tonen als er niets te vegen valt (dan wint "Nothing to clean")
+  // Wat er bij een gesponsorde run afvalt, al vóór het tekenen in beeld.
+  const sponsorLimitNotice = canSponsorClose
+    ? [
+        swapSel.size > 0 ? SPONSOR_NO_SWAP_NOTICE : '',
+        burnSel.size + nftSel.size > 0 ? SPONSOR_NO_BURN_NOTICE : '',
+      ].filter(Boolean).join(' ')
+    : '';
 
   return (
     <div style={{ marginTop: '8px' }}>
@@ -753,8 +822,8 @@ export default function ProMode() {
               Selling a token leaves its account open and empty. Close {empty.length === 1 ? 'it' : 'them'} to get the rent back (after the {FEE_BPS / 100}% fee).
             </div>
             <button
-              style={{ ...primaryBtn, marginTop: '10px', opacity: lowGas ? 0.4 : 1, cursor: lowGas ? 'not-allowed' : 'pointer' }}
-              disabled={lowGas}
+              style={{ ...primaryBtn, marginTop: '10px', opacity: gasBlocked ? 0.4 : 1, cursor: gasBlocked ? 'not-allowed' : 'pointer' }}
+              disabled={gasBlocked}
               onClick={() => { track('pro_close_after_swap_click', { empty: empty.length }); openConfirm(); }}
             >
               Close {empty.length} account{empty.length === 1 ? '' : 's'}
@@ -844,9 +913,17 @@ export default function ProMode() {
         </div>
       )}
 
+      {/* Fee Payer mode met te weinig SOL: de closes gaan door, de swap/burn niet. */}
+      {(sponsorLimitNotice || notice) && (
+        <div style={warn}>
+          {warnIcon}
+          <span>{notice || sponsorLimitNotice}</span>
+        </div>
+      )}
+
       <button
-        style={{ ...primaryBtn, marginTop: '16px', opacity: (canClean && !lowGas) ? 1 : 0.4, cursor: (canClean && !lowGas) ? 'pointer' : 'not-allowed' }}
-        disabled={!canClean || lowGas}
+        style={{ ...primaryBtn, marginTop: '16px', opacity: (canClean && !gasBlocked) ? 1 : 0.4, cursor: (canClean && !gasBlocked) ? 'pointer' : 'not-allowed' }}
+        disabled={!canClean || gasBlocked}
         onClick={openConfirm}
       >
         {canClean ? 'Review & sign' : 'Nothing to clean'}
