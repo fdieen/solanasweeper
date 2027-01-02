@@ -16,7 +16,8 @@ import {
 import { getProxyConnection, sendSigned, scanClosable, freshBlockhash, blockhashExpired, pollConfirmMany } from '@/lib/solanaProxy';
 import {
   planSweep, planFromAccounts, humanizeSweepError, humanizeSendError, isUserCancel, withErrorDetail, describeConfirmFailure,
-  PreflightError, BLOCKHASH_EXPIRED_MESSAGE, NOT_LANDED_MESSAGE, RETRY_APPROVAL_MESSAGE, type CloseableAccount,
+  PreflightError, BLOCKHASH_EXPIRED_MESSAGE, NOT_LANDED_MESSAGE, RETRY_APPROVAL_MESSAGE,
+  SPONSOR_NOT_WORTH_MESSAGE, type CloseableAccount,
 } from '@/lib/sweep';
 import { logSweepEvent, logSkipsByReason } from '@/lib/events';
 import { resolveReferrer, recordReferralPayout, shortAddress } from '@/lib/referral';
@@ -24,7 +25,9 @@ import { splitFee } from '@/lib/fees';
 import { formatSol } from '@/lib/pricing';
 import { lowGasNotice } from '@/lib/messages';
 import { track, trackSweepFailure } from '@/lib/analytics';
-import { fetchSponsor, cosignWithSponsor, SponsorError } from '@/lib/sponsor';
+import {
+  fetchSponsor, cosignWithSponsor, SponsorError, resyncSponsorRefund, sponsorRefundLamports,
+} from '@/lib/sponsor';
 
 type SolanaSigner = {
   signTransaction?: (tx: Transaction) => Promise<Transaction>;
@@ -183,12 +186,26 @@ export default function FunMode({
       if (bal < MIN_SOL_FOR_CLOSE && !useSponsor) { setPhase('idle'); return; }
       if (useSponsor) track('sweep_sponsored', { mode: 'fun' });
       // Gesponsorde txs: de server tekent als fee payer mee, ná de definitieve blockhash.
+      // De planner beslist per batch of sponsoren nodig is (kan de owner het fee van die
+      // batch zelf betalen, dan niet), dus kijk per tx wie de fee payer is i.p.v. alles
+      // naar de server te sturen.
+      const isSponsored = (tx: Transaction): boolean =>
+        !!useSponsor && !!tx.feePayer?.equals(useSponsor);
       const cosignAll = async (txs: Transaction[]): Promise<Transaction[]> => {
         if (!useSponsor) return txs;
         const out: Transaction[] = [];
-        for (const tx of txs) out.push(await cosignWithSponsor(tx));
+        for (const tx of txs) {
+          if (!isSponsored(tx)) { out.push(tx); continue; }
+          // De tx heeft hierboven een verse blockhash gekregen; het bedrag opnieuw
+          // uitrekenen, zodat de terugbetaling hoort bij de tx die echt verstuurd wordt.
+          resyncSponsorRefund(tx, useSponsor);
+          out.push(await cosignWithSponsor(tx));
+        }
         return out;
       };
+      /** Terugbetaling aan de sponsor in deze tx, voor de logging (0 = ongesponsord). */
+      const refundOf = (tx: Transaction): number =>
+        isSponsored(tx) ? sponsorRefundLamports(tx) : 0;
 
       // Plannen: verse scan → chunken → per batch herbevestigen → preflight met
       // split-retry. Alles vóór het tekenen, zodat één signAllTransactions volstaat.
@@ -208,8 +225,11 @@ export default function FunMode({
       }
 
       if (transactions.length === 0) {
-        // Niets over: of alles was al gesloten, of preflight wees alles af.
-        setErrorMsg(planErrors[0] ?? 'Accounts already closed.');
+        // Niets over: alles was al gesloten, preflight wees alles af, of er komt te weinig
+        // rent uit om het netwerkfee te dekken dat wij zouden voorschieten.
+        const notWorth = planSkipped.length > 0
+          && planSkipped.every((sk) => sk.reason === 'sponsor_not_worth_it');
+        setErrorMsg(notWorth ? SPONSOR_NOT_WORTH_MESSAGE : (planErrors[0] ?? 'Accounts already closed.'));
         setPhase('error');
         return;
       }
@@ -276,6 +296,7 @@ export default function FunMode({
               wallet: address, mode: 'fun', phase: 'send', outcome: 'error',
               errorCode: 'send_failed', message: withErrorDetail(message, e),
               accountsPlanned: planned, accountsDone: 0,
+              sponsored: isSponsored(txs[i]), sponsorRefundLamports: refundOf(txs[i]),
             });
           }
         }
@@ -291,6 +312,7 @@ export default function FunMode({
             logSweepEvent({
               wallet: address, mode: 'fun', phase: 'confirm', outcome: 'ok',
               signature: sig, accountsPlanned: planned, accountsDone: planned,
+              sponsored: isSponsored(txs[i]), sponsorRefundLamports: refundOf(txs[i]),
             });
             closed += planned;
             const batchGross = sets[i].reduce((s, a) => s + a.rentLamports, 0);
@@ -309,6 +331,7 @@ export default function FunMode({
             wallet: address, mode: 'fun', phase: 'confirm', outcome: 'error',
             errorCode: failure.errorCode, signature: sig, message: failure.logMessage,
             accountsPlanned: planned, accountsDone: 0,
+            sponsored: isSponsored(txs[i]), sponsorRefundLamports: refundOf(txs[i]),
           });
           if (outcome.status === 'not_landed' && canRetry) {
             dropped.push(...sets[i]);

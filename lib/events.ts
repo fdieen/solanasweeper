@@ -30,6 +30,10 @@ export type SweepEvent = {
   signature?: string | null;
   accountsPlanned?: number;
   accountsDone?: number;
+  /** Fee Payer mode: betaalde de sponsor-wallet het netwerkfee van deze transactie? */
+  sponsored?: boolean;
+  /** Wat diezelfde transactie aan de sponsor terugbetaalde (0 bij een ongesponsorde tx). */
+  sponsorRefundLamports?: number;
 };
 
 export function logSweepEvent(event: SweepEvent): void {

@@ -77,6 +77,18 @@ function cleanCount(v: unknown): number | null {
   return n >= 0 ? Math.min(n, 100_000) : null;
 }
 
+/** Strikt een boolean, of null — geen truthy-conversie van willekeurige waarden. */
+function cleanBool(v: unknown): boolean | null {
+  return typeof v === 'boolean' ? v : null;
+}
+
+/** Bedrag in lamports: niet-negatief, afgekapt op 1 SOL (ruim boven elk netwerkfee). */
+function cleanLamports(v: unknown): number | null {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+  const n = Math.floor(v);
+  return n >= 0 ? Math.min(n, 1_000_000_000) : null;
+}
+
 export async function POST(req: NextRequest) {
   if (!withinRateLimit(getIp(req))) {
     return NextResponse.json({ ok: false }, { status: 429 });
@@ -113,6 +125,8 @@ export async function POST(req: NextRequest) {
     signature: cleanSignature(body.signature),
     accounts_planned: cleanCount(body.accountsPlanned),
     accounts_done: cleanCount(body.accountsDone),
+    sponsored: cleanBool(body.sponsored),
+    sponsor_refund_lamports: cleanLamports(body.sponsorRefundLamports),
   });
 
   if (error) {

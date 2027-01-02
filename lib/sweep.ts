@@ -44,7 +44,9 @@ import {
 import { addFeeInstructions } from './fees';
 import { FEE_BPS } from './pricing';
 import { getPriorityFee } from './priorityFee';
-import { sponsorTransaction, SponsorError } from './sponsor';
+import {
+  sponsorTransaction, SponsorError, sponsorRefundLamports, SPONSOR_MIN_RENT_MARGIN,
+} from './sponsor';
 import type { ConfirmOutcome } from './solanaProxy';
 import { CLOSE_FEE_ENABLED, MIN_EXCESS_LAMPORTS, TOKEN_ACCOUNT_SIZE, rawHasForeignCloseAuthority } from './funMode';
 
@@ -74,7 +76,9 @@ export interface CloseableAccount {
 }
 
 export type SkipReason =
-  | 'not_empty' | 'already_closed' | 'foreign_close_authority' | 'preflight_failed';
+  | 'not_empty' | 'already_closed' | 'foreign_close_authority' | 'preflight_failed'
+  /** Fee Payer mode: de rent van deze batch dekt de terugbetaling + marge niet. */
+  | 'sponsor_not_worth_it';
 
 export interface SkippedAccount {
   address: PublicKey;
@@ -509,6 +513,13 @@ export function humanizeSendError(e: unknown): string {
   return humanizeSweepError(e);
 }
 
+/**
+ * Fee Payer mode, maar de rent dekt het netwerkfee niet dat wij zouden voorschieten.
+ * Sponsoren zou de gebruiker netto niets opleveren, dus bieden we het niet aan.
+ */
+export const SPONSOR_NOT_WORTH_MESSAGE =
+  'These empty accounts hold less rent than the network fee. Add a little SOL to close them yourself.';
+
 export const NOT_LANDED_MESSAGE = 'The network dropped this transaction. Nothing changed. Please retry.';
 export const RETRY_APPROVAL_MESSAGE = 'The network dropped a transaction. Approve it once more in your wallet to retry.';
 
@@ -626,12 +637,35 @@ export async function planFromAccounts(params: {
       return;
     }
 
-    const tx = buildSweepTransaction({
+    let tx = buildSweepTransaction({
       owner, batch: fresh, feeWallet, blockhash, referrer, computeUnitPrice, sponsor,
     });
 
+    // Fee Payer mode is geen vrijbrief: per batch beslissen of sponsoren hier klopt.
+    let sponsored = !!sponsor;
+    if (sponsor) {
+      const refund = sponsorRefundLamports(tx);
+      if (balance >= refund + MIN_WALLET_RESERVE) {
+        // De owner kan het netwerkfee van déze batch zelf betalen — dan niet sponsoren.
+        // Kan gebeuren bij een saldo net onder de UI-drempel: die drempel is grover dan
+        // het werkelijke fee van de batch.
+        sponsored = false;
+        tx = buildSweepTransaction({
+          owner, batch: fresh, feeWallet, blockhash, referrer, computeUnitPrice, sponsor: null,
+        });
+      } else {
+        // Komt er te weinig rent uit deze batch om de terugbetaling plus een marge te
+        // dekken, dan levert de sweep de gebruiker netto niets op: overslaan.
+        const batchRent = fresh.reduce((s, a) => s + a.rentLamports, 0);
+        if (batchRent < refund + SPONSOR_MIN_RENT_MARGIN) {
+          for (const a of fresh) skipped.push({ address: a.address, reason: 'sponsor_not_worth_it' });
+          return;
+        }
+      }
+    }
+
     try {
-      await preflight(connection, owner, tx, { balance, sponsored: !!sponsor });
+      await preflight(connection, owner, tx, { balance, sponsored });
     } catch (e) {
       const pe = e as PreflightError;
       // Splitsen lost geen saldo- of RPC-probleem op: direct omhoog.
