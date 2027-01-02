@@ -42,6 +42,11 @@ export const FAQS: Faq[] = [
     },
   },
   {
+    q: 'What if my wallet has no SOL for network fees?',
+    a: `Then the first transaction cannot be sent, even if there is rent waiting in the empty accounts. Solana charges the network fee (0.000005 SOL per signature plus a small priority fee) before anything in the transaction runs, so a wallet at exactly 0 SOL cannot pay it. Send a tiny amount to the wallet from an exchange or another wallet of your own: 0.001 SOL is plenty. After the first transaction the reclaimed rent is in your wallet and pays for the rest. This often happens with old trading-bot wallets that were emptied down to zero. You can still check how much is locked first, with just the address.`,
+    link: { text: 'Check an address', href: '/' },
+  },
+  {
     q: 'Does SolanaSweeper need my seed phrase?',
     a: `No. SolanaSweeper never asks for your seed phrase, never holds your keys, and cannot move funds. Every transaction is signed in your own wallet. The wallet signature is the security boundary: we build a transaction, your wallet shows you exactly what it contains, and nothing happens until you approve it. Any site asking for a seed phrase to "reclaim" SOL is a drainer, without exception.`,
   },
