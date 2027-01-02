@@ -3,6 +3,7 @@ import { GUIDE_ARTICLES } from "@/lib/guide";
 import { BLOG_ARTICLES } from "@/lib/blog";
 import { ERROR_PAGES } from "@/lib/errors";
 import { LANDING_PAGES } from "@/lib/landings";
+import { VIDEOS } from "@/lib/videos";
 
 const SITE_URL = "https://solanasweeper.com";
 
@@ -21,7 +22,7 @@ const CONTENT_UPDATED: Record<string, string> = {
   "": "2026-08-15",
   "/how-it-works": "2026-08-15",
   "/safety": "2026-08-15",
-  "/faq": "2026-12-24",
+  "/faq": "2027-01-02",
   "/guide": "2026-07-09",
   "/blog": "2026-09-19",
   "/errors": "2026-09-20",
@@ -34,7 +35,7 @@ const CONTENT_UPDATED: Record<string, string> = {
   "/tr": "2026-12-19",
   "/ru": "2026-12-19",
   "/ng": "2026-12-19",
-  "/videos": "2026-12-19",
+  "/videos": "2027-01-02",
   "/check-multiple-wallets": "2027-01-01",
 };
 
@@ -75,5 +76,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: "monthly",
   }));
 
-  return [...staticEntries, ...landingEntries, ...guideEntries, ...blogEntries, ...errorEntries];
+  const videoEntries: MetadataRoute.Sitemap = VIDEOS.map((v) => ({
+    url: `${SITE_URL}/videos/${v.id}`,
+    lastModified: "2027-01-02",
+    changeFrequency: "yearly",
+  }));
+
+  return [...staticEntries, ...landingEntries, ...guideEntries, ...blogEntries, ...errorEntries, ...videoEntries];
 }
