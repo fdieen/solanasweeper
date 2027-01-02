@@ -9,7 +9,9 @@ import WalletScan from '@/components/WalletScan';
 import CheckSweepCta from '@/components/CheckSweepCta';
 import ConnectWalletButton from '@/components/ConnectWalletButton';
 import OpenInWalletButtons from '@/components/OpenInWalletButtons';
+import { Connection } from '@solana/web3.js';
 import { parseWallet, summarizeWallet, shortWallet, type WalletSummary } from '@/lib/serverScan';
+import { scanExtraSources, hasExtras, type ExtraSources } from '@/lib/extraSources';
 
 export const revalidate = 600;
 
@@ -23,6 +25,20 @@ const load = cache(async (wallet: string): Promise<WalletSummary | null> => {
   const pk = parseWallet(wallet);
   if (!pk) return null;
   try { return await summarizeWallet(pk); } catch { return null; }
+});
+
+// Stake- en nonce-accounts (alleen lezen). Een extraatje: duurt het te lang of faalt de RPC,
+// dan tonen we gewoon de rest van de pagina.
+const EXTRAS_TIMEOUT_MS = 5000;
+const loadExtras = cache(async (wallet: string): Promise<ExtraSources | null> => {
+  const pk = parseWallet(wallet);
+  if (!pk) return null;
+  const url = process.env.HELIUS_RPC_URL || 'https://api.mainnet-beta.solana.com';
+  const conn = new Connection(url, { commitment: 'confirmed', disableRetryOnRateLimit: true });
+  return Promise.race([
+    scanExtraSources(conn, pk).catch(() => null),
+    new Promise<null>((r) => setTimeout(() => r(null), EXTRAS_TIMEOUT_MS)),
+  ]);
 });
 
 const dustCount = (s: WalletSummary) => s.dust?.count ?? 0;
@@ -46,7 +62,7 @@ export default async function CheckPage({ params, searchParams }: Props) {
   const { wallet } = await params;
   // ?mine=1: kwam via de checker-form (eigen wallet) → sweep-knop als hoofdactie.
   const mine = (await searchParams)?.mine === '1';
-  const s = await load(wallet);
+  const [s, extras] = await Promise.all([load(wallet), loadExtras(wallet)]);
   const valid = !!parseWallet(wallet);
   if (!valid) notFound();
   const has = !!s && s.deadCount + s.surplusCount + dustCount(s) > 0;
@@ -61,7 +77,7 @@ export default async function CheckPage({ params, searchParams }: Props) {
         {s && !has && (
           <>
             <h1 style={h1}>Wallet {shortWallet(s.wallet)} is squeaky clean.</h1>
-            <p style={p}>No dead tokens, no stuck rent. Rare. Respect.</p>
+            <p style={p}>No dead tokens, no stuck token rent. Rare. Respect.</p>
           </>
         )}
         {s && has && (
@@ -79,6 +95,8 @@ export default async function CheckPage({ params, searchParams }: Props) {
         )}
         {/* Sweepen direct onder het bedrag: kortste pad voor wie zijn eigen wallet checkte. */}
         {s && has && <CheckSweepCta hasDust={dustCount(s) > 0} primary={mine} />}
+        {/* Andere bronnen (backlog q): eerlijk gelabeld, met waar het wél kan. */}
+        {hasExtras(extras) && <ExtraSourcesBlock x={extras} />}
         {/* Delen direct daaronder: daar is de impuls het grootst. */}
         {s && <ShareButtons wallet={s.wallet} netSol={s.totalSol} deadCount={s.deadCount} />}
 
@@ -101,6 +119,42 @@ export default async function CheckPage({ params, searchParams }: Props) {
         </p>
       </section>
     </InnerLayout>
+  );
+}
+
+/** Stake- en nonce-accounts: gevonden, nog niet hier terug te halen. Niet in het totaal. */
+function ExtraSourcesBlock({ x }: { x: ExtraSources }) {
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const rows: { label: string; sol: number; how: string }[] = [];
+  if (x.stake.count > 0) rows.push({
+    label: `${plural(x.stake.count, 'inactive stake account', 'inactive stake accounts')}`,
+    sol: x.stake.sol,
+    how: 'Not delegated any more, so it earns nothing. Withdraw it in the staking screen of your own wallet app (Phantom, Solflare).',
+  });
+  if (x.stakeCooling.count > 0) rows.push({
+    label: `${plural(x.stakeCooling.count, 'stake account', 'stake accounts')} cooling down`,
+    sol: x.stakeCooling.sol,
+    how: 'Deactivating this epoch (about 2 days). After that you can withdraw it in your wallet app.',
+  });
+  if (x.nonce.count > 0) rows.push({
+    label: `${plural(x.nonce.count, 'nonce account', 'nonce accounts')}`,
+    sol: x.nonce.sol,
+    how: 'Rent held by a durable-nonce account. If you no longer use it, withdraw it with the Solana CLI (solana withdraw-from-nonce-account).',
+  });
+  return (
+    <div style={{ margin: '22px auto 6px', maxWidth: 520, textAlign: 'left', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 12, padding: '14px 16px', background: 'rgba(255,255,255,0.03)' }}>
+      <p style={{ ...p, fontWeight: 600, color: '#fff', margin: '0 0 2px' }}>Also found in this wallet</p>
+      <p style={{ ...p, fontSize: '0.8rem', margin: '0 0 10px' }}>Found, not reclaimable here yet. Not included in the total above.</p>
+      {rows.map((r) => (
+        <div key={r.label} style={{ marginBottom: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#fff', fontSize: '0.92rem' }}>
+            <span>{r.label}</span>
+            <span style={{ color: '#14F195', whiteSpace: 'nowrap' }}>{r.sol.toFixed(4)} SOL</span>
+          </div>
+          <div style={{ ...p, fontSize: '0.78rem', margin: '2px 0 0' }}>{r.how}</div>
+        </div>
+      ))}
+    </div>
   );
 }
 

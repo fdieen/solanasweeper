@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/sitemap-index.xml", destination: "/sitemap.xml", permanent: true },
       { source: "/sitemap_index.xml", destination: "/sitemap.xml", permanent: true },
+      // Idem /sitemaps.xml (Vercel Analytics 2 jan: crawler-verkeer uit CN kreeg een 404).
+      { source: "/sitemaps.xml", destination: "/sitemap.xml", permanent: true },
     ];
   },
 };
